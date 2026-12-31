@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everything I drew</title>
+<style>
+@font-face{font-family:Neue;src:url(fonts/comicneue.ttf)}
+@font-face{font-family:Chunky;src:url(fonts/chunky.ttf)}
+@font-face{font-family:Dirty;src:url(fonts/dirtyenough.ttf)}
+:root{--s:104px;--hot:#ff4a1c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:#0b0a0c;color:#fff;font:17px/1.4 Neue,sans-serif}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+
+header{position:relative;min-height:min(74vh,720px);overflow:hidden;background:#000;display:flex;align-items:center}
+header img{position:absolute;left:-3%;top:0;height:108%;max-width:none;transform:rotate(-1.5deg)}
+header div{position:relative;margin-left:auto;width:min(46%,620px);padding:32px 5vw 32px 0}
+h1{font:400 clamp(44px,5.9vw,104px)/.92 Chunky,sans-serif;margin:0;transform:rotate(-3deg);text-wrap:balance}
+header p{font-size:21px;margin:26px 0 0}
+
+nav{position:sticky;top:0;z-index:5;background:#0b0a0c;border-bottom:3px solid #fff;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:8px 20px}
+nav a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:3px 9px 4px 11px;min-height:44px;display:flex;align-items:center;transition:transform .16s cubic-bezier(.3,1.7,.5,1)}
+nav a:hover{transform:rotate(-2deg) scale(1.07)}
+nav a.on{background:#fff;color:#0b0a0c}
+nav .tools{margin-left:auto;display:flex;gap:16px;align-items:center}
+nav input[type=search]{background:#232027;border:2px solid #fff;border-radius:8px 3px 10px 4px;height:44px;width:180px;padding:0 12px}
+nav label{display:flex;gap:9px;align-items:center}
+nav input[type=range]{accent-color:var(--hot);width:120px;height:44px}
+
+section{position:relative;padding:64px 28px 80px;color:var(--ink,#fff);background:var(--bg)}
+.top{display:flex;flex-wrap:wrap;gap:20px 56px;align-items:center;margin-bottom:26px}
+.name{flex:1 1 380px;min-width:0}
+h2{font:400 clamp(42px,6.4vw,92px)/.95 var(--f,Chunky),sans-serif;margin:0}
+h2 img{display:block;max-width:min(100%,520px);max-height:240px}
+.from{margin:18px 0 0;font-size:17px;overflow-wrap:anywhere;max-width:62ch}
+.from b{display:block;font-size:24px}
+.shots{flex:2 1 560px;display:grid;grid-template-columns:repeat(6,1fr);gap:12px;min-width:0}
+.shots button{padding:0;border:3px solid var(--ink,#fff);background:#000;cursor:zoom-in;grid-column:span 2;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.shots button:first-child{grid-column:1/-1;transform:rotate(-.8deg)}
+.shots.two button:not(:first-child){grid-column:3/-1;margin-top:-13%;transform:rotate(1.4deg)}
+.shots.three button:not(:first-child){grid-column:span 3}
+.shots button:hover{transform:scale(1.02) rotate(.4deg)}
+.shots img{display:block;width:100%}
+.none{flex:1 1 300px;font-size:20px;max-width:34ch}
+
+h3{font:400 27px/1 var(--f,Chunky),sans-serif;margin:44px 0 12px;display:flex;gap:12px;align-items:baseline}
+h3 span{font:17px Neue,sans-serif;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--s),1fr));grid-auto-flow:dense;gap:8px 6px}
+.a{appearance:none;border:0;background:none;padding:4px;cursor:pointer;min-width:0;text-align:center;content-visibility:auto;contain-intrinsic-size:auto 130px;border-radius:9px 4px 11px 5px}
+.a.wide{grid-column:span 2}
+.a i{display:block;height:var(--s);padding:5px;border-radius:9px 4px 11px 5px;transition:transform .2s cubic-bezier(.3,1.9,.5,1)}
+.a.weak i{background:var(--plate,#a9a4b3)}
+.a img{width:100%;height:100%;object-fit:contain;display:block}
+.a img.px{image-rendering:pixelated}
+.a:hover i{transform:scale(1.16) rotate(-3deg)}
+.a span{display:block;font-size:14px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+section.finding{padding:26px 28px 34px}.finding .shots,.finding .from,.finding .none{display:none}.finding .top{margin:0}.finding h2{font-size:40px}.finding h2 img{max-height:60px;max-width:220px}.finding h3{margin-top:22px}
+.nope{font-size:24px;padding:60px 28px;display:none}
+
+#dust{--bg:#5e4636;--f:Neue;--plate:#d9b98c}
+#dust::before,#madcrawl::before,#loop::before{content:"";position:absolute;inset:0;pointer-events:none}
+#dust::before{background:url(art/dust/assets/background_dirt2.png) 0 0/150px;image-rendering:pixelated;opacity:.33}
+#madcrawl{--bg:#1b181f}
+#madcrawl::before{background:url(art/madcrawl/nest/assets/tiles/walls/brick1.png) 0 0/190px;opacity:.09}
+#soul{--bg:#222124;--f:Dirty}
+#courserep{--bg:#f0ebda;--ink:#17151a;--plate:#7d8b86}
+#joycoin{--bg:#546886;--plate:#e9c93f}
+#loop{--bg:#141414}
+#loop::before{background:url(art/loop/assets/board.png) center top/1400px;opacity:.13}
+#splash{--bg:#1e1c26}
+#cute{--bg:#e6e6ff;--ink:#17151a}
+#maybe{--bg:#46464a;--f:Neue}
+section>*{position:relative}
+
+dialog{border:0;padding:0;background:#0b0a0c;color:#fff;width:min(94vw,1180px);max-height:94vh;border:4px solid #fff;border-radius:16px 5px 20px 7px}
+dialog[open]{animation:in .24s cubic-bezier(.3,1.5,.5,1)}
+@keyframes in{from{transform:scale(.86) rotate(-2deg);opacity:0}}
+dialog::backdrop{background:#000c}
+#big{background:var(--bg,#333);display:grid;place-items:center;height:min(58vh,600px);padding:22px}
+#big img{width:100%;height:100%;object-fit:contain;min-height:0}
+#info{padding:20px 26px 24px;display:flex;gap:18px 30px;flex-wrap:wrap;align-items:flex-end}
+#info div{flex:1 1 420px;min-width:0}
+#info strong{font-size:30px;line-height:1.1;display:block}
+#info p{margin:8px 0 0;overflow-wrap:anywhere}
+#info button{background:#fff;color:#0b0a0c;border:0;min-height:46px;padding:0 20px;border-radius:9px 4px 11px 5px;cursor:pointer}
+#info button:hover{background:var(--hot)}
+@media(max-width:760px){header{display:block;min-height:0}header img{position:static;height:auto;width:112%;transform:none}header div{width:auto;padding:0 20px 36px}
+ nav{position:static}nav .tools{margin:0;flex-wrap:wrap}section{padding:44px 16px 60px}.name,.shots,.none{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><img src="art/madcrawl/nest/assets/title/mob.png" alt="The Madcrawl monster crowd"><div><h1>Everything I drew</h1><p id="sum"></p></div></header>
+<nav aria-label="Games"><span id="links" style="display:contents"></span>
+<span class="tools"><input type="search" id="q" placeholder="Find a sprite" aria-label="Find a sprite"><label>Size <input type="range" id="size" min="56" max="240"></label></span></nav>
+<main id="main"></main><p class="nope" id="nope">Nothing has that name.</p>
+<dialog id="dlg" aria-label="Picture"><div id="big"><img alt=""></div><div id="info"><div><strong></strong><p id="d1"></p><p id="d2"></p></div><button id="copy">Copy file path</button><button id="shut">Close</button></div></dialog>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const LOGO={dust:'art/dust/assets/ffull_title.png',madcrawl:'art/madcrawl/nest/assets/titlescreen/text.png',joycoin:'art/joycoin/coingame/assets/title.png',courserep:'art/courserep/course_rep/assets/title/course_rep.png'};
+const {projects,maybe}=window.ART,main=$('#main'),dlg=$('#dlg');let path='';
+const total=projects.reduce((a,p)=>a+p.n,0);
+$('#sum').textContent=`${total.toLocaleString()} drawings from ${projects.length} LÖVE games. One picture each. Click any of them to see where it lives.`;
+function show(src,title,l1,l2,p,bg,px){const i=$('#big img');i.src=src;i.style.imageRendering=px?'pixelated':'';$('#big').style.background=bg||'#000';
+ $('#info strong').textContent=title;$('#d1').textContent=l1;$('#d2').textContent=l2;path=p;$('#copy').textContent='Copy file path';dlg.showModal()}
+function tile(o,sec){const b=el('button','a'+(o.w/o.h>2.1&&o.w>150?' wide':'')+(o.weak?' weak':''));b.type='button';b.dataset.k=(o.n+' '+o.g+' '+o.src).toLowerCase();b.title=o.src;
+ const f=el('i'),m=el('img',Math.max(o.w,o.h)<130?'px':'');m.loading='lazy';m.decoding='async';m.src=o.img;m.alt=o.n;f.append(m);b.append(f,el('span','',o.n));
+ b.onclick=()=>show(o.img,o.n,`${o.p}, ${o.f>1?o.f+' frames':'1 picture'}, ${o.w} by ${o.h} pixels${o.also?`, used ${o.also} more time${o.also>1?'s':''} in the game`:''}`,o.src,o.src,o.weak?'#a9a4b3':getComputedStyle(sec).backgroundColor,m.className);return b}
+function section(id,name,n,src,shots,groups,note){const s=el('section');s.id=id;s.setAttribute('aria-label',name);const top=el('div','top'),nm=el('div','name'),h=el('h2');
+ if(LOGO[id]){const i=el('img');i.alt=name;i.src=LOGO[id];i.onerror=()=>{h.textContent=name};h.append(i)}else h.textContent=name;
+ const fr=el('p','from');fr.append(el('b','',`${n} drawings`),document.createTextNode(note||src));nm.append(h,fr);top.append(nm);
+ if(shots.length){const g=el('div','shots'+(['',' one',' two',' three'][shots.length]||''));shots.forEach((x,i)=>{const b=el('button');b.type='button';const m=el('img');m.src=x;m.loading='lazy';m.alt=`${name} gameplay ${i+1}`;b.append(m);
+  b.onclick=()=>show(x,name,id=='cute'?'Captured 31 December 2026. The game places these characters off screen, so they were moved into view for this picture.':'Gameplay, captured 31 December 2026','C:/Users/hmmm/love2d-art/'+x,'C:/Users/hmmm/love2d-art/'+x,'#000');g.append(b)});top.append(g)}
+ else if(id=='courserep')top.append(el('p','none','No gameplay picture yet. This game’s own notes say never to launch it.'));
+ s.append(top);groups.forEach(g=>{const w=el('div','grp');if(g.g){const h3=el('h3','',g.g);h3.append(el('span','',g.items.length));w.append(h3)}const gr=el('div','grid');g.items.forEach(o=>gr.append(tile(o,s)));w.append(gr);s.append(w)});
+ main.append(s);const a=el('a','',id=='maybe'?'Not sure':name.replace(/:.*/,'').replace(' 101',''));a.href='#'+id;$('#links').append(a);io.observe(s)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const a=$(`nav a[href="#${e.target.id}"]`);if(a&&e.isIntersecting){document.querySelectorAll('nav a.on').forEach(x=>x.classList.remove('on'));a.classList.add('on')}}),{rootMargin:'-90px 0px -88% 0px'});
+projects.forEach(p=>section(p.slug,p.name,p.n,p.src[0],p.shots,p.groups));
+const by={};maybe.forEach(o=>(by[o.p]??=[]).push(o));
+section('maybe','Not sure these are yours',maybe.length,'',[],Object.entries(by).map(([g,items])=>({g,items})),'Logos, block textures, stock effects and web pictures found beside your art. Sabre and Deathbunny have no toybox folder, so they may be other people’s games.');
+$('#maybe .from b').textContent=maybe.length+' pictures';
+const root=document.documentElement,sz=$('#size');let sv=104;try{sv=+localStorage.artSize||104}catch{}
+const set=v=>{root.style.setProperty('--s',v+'px');try{localStorage.artSize=v}catch{}};sz.value=sv;set(sv);sz.oninput=()=>set(sz.value);
+$('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();let any=0;document.querySelectorAll('section').forEach(s=>{let c=0;s.querySelectorAll('.grp').forEach(g=>{let k=0;g.querySelectorAll('.a').forEach(b=>{const h=!!q&&!b.dataset.k.includes(q);b.hidden=h;k+=!h});g.hidden=!k;const n=g.querySelector('h3 span');if(n)n.textContent=k;c+=k});s.hidden=!c;s.classList.toggle('finding',!!q);any+=c});$('#nope').style.display=any?'none':'block'};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(path.replace(/\//g,'\\'));$('#copy').textContent='Copied'}catch{$('#copy').textContent='Could not copy'}};
+$('#shut').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target==dlg)dlg.close()};
+</script>
+</body>
+</html>
