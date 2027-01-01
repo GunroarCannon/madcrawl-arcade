@@ -65,7 +65,7 @@ K.game({
   sprites: ['i_big_rock', 'b_dude', 'a_hunter_cloak', 'h_hunter_hat', 'g_crossbow', 'i_beartrap', 'i_explosive_barrel', 'i_arrow', 'downstairs', 't_brick', 't_floor', 'i_gold', 'j_heart', 'i_bomb_on', 'i_bone', ...Object.keys(MOB), 'door'],
   how: [['1 to 4', 'pick what to build, then click a tile'], ['click', 'a barrel to blow it up'], ['space', 'sends the next wave early, for more gold'], ['smart ones', 'walk round your hunters. Cover every way']],
   start() {
-    map = Array.from({ length: N }, () => Array.from({ length: C }, () => ({ rock: 0, tower: null, barrel: 0, trap: 0, wall: 0, danger: 0, r: R() }))); mobs = []; shots = []; gold = 70; lives = 12; wave = 0; phase = 'build'; pt = 0; sel = 1; built = 0; leaked = 0; bt = 0; msg = null;
+    map = Array.from({ length: N }, () => Array.from({ length: C }, () => ({ rock: 0, tower: null, barrel: 0, trap: 0, wall: 0, danger: 0, r: R() }))); mobs = []; shots = []; gold = 90; lives = 15; wave = 0; phase = 'build'; pt = 0; sel = 1; built = 0; leaked = 0; bt = 0; msg = null;
     gates = [[0, 1], [0, 6]]; for (let i = 0; i < 9; i++) { const x = RI(3, C - 3), y = RI(0, N - 1); if (!(x === EX && y === EY)) map[y][x].wall = 1; } const f = field('plain'); if (gates.some(([a, b]) => f[b][a] >= 1e9)) for (const r of map) for (const c of r) c.wall = 0;
     route(); say('Build, then press space'); K.stats = () => ({ wave: wave + 1, lives, built, leaked, gold });
   },
@@ -113,7 +113,7 @@ K.game({
     K.drawFx();
     // top bar and the tool column
     txt(phase === 'build' ? 'wave ' + (wave + 1) + ' next' : 'wave ' + (wave + 1) + ' of 12', 30, 46, 40, { al: 'left', c: '#8fdcff', a: -.02 }); spr('i_gold', 420, 50, 48); txt(gold + '', 470, 52, 38, { al: 'left', c: '#ffd23c' });
-    for (let i = 0; i < Math.min(12, lives); i++) spr('j_heart', 640 + i * 34, 50, 32, { fps: 5 }); if (phase === 'build') txt('space to start' + (pt > 15 ? ' (' + Math.ceil(25 - pt) + ')' : ''), 1060, 52, 26, { al: 'right', c: Math.floor(K.rt * 2) % 2 ? '#fff' : '#8fdcff' });
+    for (let i = 0; i < Math.min(15, lives); i++) spr('j_heart', 620 + i * 28, 50, 28, { fps: 5 }); if (phase === 'build') txt('space to start' + (pt > 15 ? ' (' + Math.ceil(25 - pt) + ')' : ''), 1060, 52, 26, { al: 'right', c: Math.floor(K.rt * 2) % 2 ? '#fff' : '#8fdcff' });
     TOOL.forEach((t, i) => { const y = 250 + i * 96, on = sel === i, can = gold >= t.c; K.box(1094, y - 42, 170, 86, { c: on ? '#8fdcff' : '#555', w: on ? 5 : 3, fill: on ? '#0b1a22' : '#000', seed: i }); if (t.k === 'hunter') hunter(1136, y + 36, 84, false, 0, can ? 1 : .4); else spr(t.s, 1136, y, 48, { f: 0, al: can ? 1 : .4 }); txt(t.n, 1218, y - 12, 20, { body: true, max: 90, c: can ? '#fff' : '#777' }); txt(t.c + 'g', 1218, y + 16, 22, { c: can ? '#ffd23c' : '#776633' }); txt(i + 1 + '', 1104, y - 30, 18, { c: '#888' }); });
     K.wrap(TOOL[sel].d, 1180, 640, 17, 170, { c: '#cfcfcf' });
     if (msg && msg.t < 2.5) txt(msg.s, 540, 98, 26, { out: '#000', alpha: Math.min(1, 2.5 - msg.t), max: 1000 });
