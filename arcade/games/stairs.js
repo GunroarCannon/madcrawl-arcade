@@ -26,7 +26,7 @@ function field(kind) {   // cost to the stairs from every tile, as each kind of 
   while (q.length) {
     q.sort((a, b) => d[b[1]][b[0]] - d[a[1]][a[0]]); const [x, y] = q.pop();
     for (const [i, j] of D4) { const u = x + i, v = y + j; if (!inb(u, v)) continue; const c = map[v][u]; let w = 1; if (c.wall) continue; if (solid(c)) { if (kind === 'smash' && c.rock) w = 7; else continue; }
-      if (kind === 'smart') w += c.danger * 2.2 * SK + (c.trap ? 3 : 0); if (d[y][x] + w < d[v][u]) { d[v][u] = d[y][x] + w; q.push([u, v]); } }
+      if (kind === 'smart') w += c.danger * 2.2 + (c.trap ? 3 : 0); if (d[y][x] + w < d[v][u]) { d[v][u] = d[y][x] + w; q.push([u, v]); } }
   }
   return d;
 }

@@ -13,7 +13,7 @@ let P, B, bl, stage, hearts, phase, pt, msg, perf, back, combo, whiffs, bt, said
 const inC = (x, y, m = 0) => x > c[0] + m && x < c[0] + c[2] - m && y > c[1] + m && y < c[1] + c[3] - m;
 function shot(x, y, a, v, o = {}) { if (bl.length < 380) bl.push(Object.assign({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 11, bad: 1 }, o)); }
 function lead(x, y, v) { const d = Math.hypot(P.x - x, P.y - y), t = d / v * (.4 + .6 * B.smart); return Math.atan2(P.y + P.vy * t - y, P.x + P.vx * t - x); }
-function newBoss() { const d = BOSS[stage]; B = { ...d, x: 640, hp: d.hp, max: d.hp, t: 2.2, cnt: 0, hit: 0, dir: 1, smart: .3 + stage * .3 + .2 * SK, spam: 0, corner: 0, born: K.t }; bl = []; msg = { s: d.n + '. ' + d.say, t: 0 }; K.snd('thunder', .7); }
+function newBoss() { const d = BOSS[stage]; B = { ...d, x: 640, hp: d.hp, max: d.hp, t: 2.2, cnt: 0, hit: 0, dir: 1, smart: .5 + stage * .25, spam: 0, corner: 0, born: K.t }; bl = []; msg = { s: d.n + '. ' + d.say, t: 0 }; K.snd('thunder', .7); }
 function attack() {   // pick the next thing to throw, a little meaner every time it is hurt
   const b = B, n = b.cnt++, hurt = 1 - b.hp / b.max, x = b.x, y = b.y + 40, lazy = b.spam > 2.5;   // a swinger who never stops gets more purple
   const pu = k => ({ purple: 1, c: '#b05bff', r: 12 });
