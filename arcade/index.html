@@ -50,6 +50,7 @@ header p{margin:0;font-size:clamp(20px,1.9vw,27px);max-width:25em}
 .poster div{background:#fff;padding:9px;position:relative}
 .poster div::before{content:"";position:absolute;top:-13px;left:38%;width:86px;height:27px;background:#d9c98a;rotate:-4deg}
 .poster img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.poster a{display:block;position:relative;text-decoration:none;--hot:#fff}.poster a:hover div{background:#ffdc4a}.poster .play{top:auto;bottom:-16px;border-color:#000;outline:3px solid #fff}.poster a+p{margin-top:24px}
 .poster p{margin:8px 0 0;font-size:19px;text-align:center;text-shadow:0 0 8px #000,0 0 8px #000}
 #kid{position:absolute;z-index:12;width:62px;height:118px;margin:0;pointer-events:none;background:url(img/little_kid.png);background-size:auto 100%;filter:drop-shadow(0 0 5px #000)}
 .others{padding:54px 5vw 70px}
@@ -70,21 +71,21 @@ header img{position:absolute;right:3vw;bottom:0;height:88%;-webkit-mask:linear-g
 <div id="kid" aria-hidden="true"></div>
 <script>
 const G={   // name, sign font, sign size, colour, width, tilt, what it is
- deeper:['One Floor Down','Chunky',9.4,'#ffc83a',450,-.8,'Like Madcrawl. Monsters show where they will hit, so get them to hit each other.'],
- pig:['Pig Crawl','Chunky',12.5,'#ff8ad8',370,1.2,'Fall forever. Eat things. Get fat enough to go through floors.'],
+ deeper:['One Floor Down','Chunky',9.4,'#ffc83a',450,-.8,'Like Madcrawl. Pick a hero, wear what you find, and knock helmets off goblins.'],
+ pig:['Pigfall','Chunky',15,'#ff8ad8',370,1.2,'Fall forever. Eat things. Get fat enough to go through floors.'],
  unicorn:['Unicorn Blood Sacrifice','Wild',9,'#ff3b2a',410,-1,'Swing an axe on a chain. Sign contracts you will regret.'],
  sentence:['Life Sentence','Dirty',13,'#ff8a1e',460,.9,'Like Soul Prison. Your heat is your life, your gun and your dash.'],
  kickback:['Kickback','Dirty',16,'#ffe23c',360,-1.3,'You have no legs. Shoot down to go up.'],
  bodies:['Borrowed Bodies','Dirty',12,'#4ff0ff',410,.6,'Leap into an enemy, use its attack, get out before it burns.'],
  change:['Loose Change','Nick',12.5,'#ffd23c',440,-.9,'Drop coins, squash two into a bigger one, keep the boss paid.'],
- flesh:['Pound of Flesh','Nick',11.4,'#ff5a4a',400,1.1,'Make rent by hitting coins. If you are short, sell an organ and lose what it did.'],
+ flesh:['Pound of Flesh','Nick',11.4,'#ff5a4a',400,1.1,'Cut coins in half to make rent. If you are short, sell an organ and lose what it did.'],
  ring:['Same Day Again','Sketch',9.6,'#ff4d6d',450,.8,'Your day is a ring of cards that plays by itself at whatever is in the kitchen.'],
  wrong:['Spot the Monster','Sketch',9.6,'#9dff5a',390,-1.1,'Remember the cards. One of them might be the monster.']};
 const WALLS=[
- {n:'Madcrawl',f:'Chunky',c:'#fff',bg:'url(img/t_brick.png)',bs:'112px',o:.34,g:['deeper','pig','unicorn'],p:['og_mad.gif','Madcrawl, as it is now',300,-3],at:1},
- {n:'Soul Prison',f:'Dirty',c:'#ff8a1e',bg:'repeating-linear-gradient(90deg,#5a1408 0 12px,#000 12px 128px)',bs:'auto',o:.8,g:['sentence','kickback','bodies'],p:['og_soul.gif','Soul Prison, as it is now',320,2.4],at:1},
- {n:'Joycoin',f:'Nick',c:'#ffd23c',bg:'url(img/j_cities.png)',bs:'cover',one:1,o:.75,g:['change','flesh'],p:['og_joycoin.gif','Joycoin, as it is now',350,-2],at:1},
- {n:'Cards of Loop',f:'Sketch',c:'#fff',bg:'url(img/board.png)',bs:'cover',one:1,o:.6,g:['ring','wrong'],p:['og_loop.gif','Cards of Loop, as it is now',350,2.8],at:0}];
+ {n:'Madcrawl',f:'Chunky',c:'#fff',bg:'url(img/t_brick.png)',bs:'112px',o:.34,g:['deeper','pig','unicorn'],p:['og_mad.gif','Madcrawl, the original',300,-3],at:1},
+ {n:'Soul Prison',f:'Dirty',c:'#ff8a1e',bg:'repeating-linear-gradient(90deg,#5a1408 0 12px,#000 12px 128px)',bs:'auto',o:.8,g:['sentence','kickback','bodies'],p:['og_soul.gif','Soul Prison, the original',320,2.4,'soulog'],at:1},
+ {n:'Joycoin',f:'Nick',c:'#ffd23c',bg:'url(img/j_cities.png)',bs:'cover',one:1,o:.75,g:['change','flesh'],p:['og_joycoin.gif','Joycoin, the original',350,-2,'joyog'],at:1},
+ {n:'Cards of Loop',f:'Sketch',c:'#fff',bg:'url(img/board.png)',bs:'cover',one:1,o:.6,g:['ring','wrong'],p:['og_loop.gif','Cards of Loop, the original',350,2.8],at:0}];
 const $=s=>document.querySelector(s),get=(k,d)=>{try{const v=localStorage.getItem('arc_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem('arc_'+k,JSON.stringify(v))}catch(e){}};
 let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function ink(pts,j=3){let d='';pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/60));for(let k=0;k<n;k++){const u=k/n;d+=(d?'L':'M')+(p[0]+(q[0]-p[0])*u+(rnd()-.5)*j).toFixed(1)+' '+(p[1]+(q[1]-p[1])*u+(rnd()-.5)*j).toFixed(1)}});return d+'Z'}
@@ -94,7 +95,7 @@ function body(h,k){const w=5.5,L=(p,o='')=>`<path d="${ink(p)}" fill="#000" stro
  <path d="M92 342 L${84+k%3*7} 314" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="${83+k%3*7}" cy="310" r="12" fill="${h}" stroke="#fff" stroke-width="4"/><ellipse cx="93" cy="345" rx="19" ry="7" fill="none" stroke="#fff" stroke-width="4"/>
  ${[0,1,2].map(i=>`<ellipse cx="${236+i*42}" cy="${340-(i%2)*11}" rx="14" ry="9" fill="${i===k%3?h:'#000'}" stroke="#fff" stroke-width="4"/>`).join('')}</svg>`}
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
-function poster([src,cap,w,r]){const p=el('figure','poster',`<div><img src="gifs/${src}" alt="${cap}, being played" loading="lazy"></div><p>${cap}</p>`);p.style.cssText=`--u:${w};--w:${w}px;--r:${r}deg`;return p}
+function poster([src,cap,w,r,id]){const p=el('figure','poster',(id?`<a href="play.html?g=${id}" aria-label="Play ${cap}">`:'')+`<div><img src="gifs/${src}" alt="${cap}, being played" loading="lazy"></div>`+(id?'<span class="play">play</span></a>':'')+`<p>${cap}</p>`);if(id)p.id=id;p.style.cssText=`--u:${w};--w:${w}px;--r:${r}deg`;return p}
 let nth=0;WALLS.forEach(w=>{const s=el('section','wall'+(w.g.length>2?' three':''),`<div class="floor"></div><div class="name"><h2 style="font-family:${w.f};color:${w.c}">${w.n}</h2></div>`);s.style.cssText=`--bg:${w.bg};--bs:${w.bs};--br:${w.one?'no-repeat':'repeat'};--o:${w.o}`;const row=el('div','row');
  w.g.forEach((id,i)=>{const [n,f,fs,hot,wd,r,what]=G[id],c=el('article','cab');c.id=id;c.style.cssText=`--w:${wd}px;--u:${wd};--r:${r}deg;--hot:${hot};--fs:${fs}`;
   c.innerHTML=body(hot,nth++)+`<a class="go" href="play.html?g=${id}" aria-label="Play ${n}"><span class="sign" style="font-family:${f}">${n}</span><img class="scr" src="gifs/${id}.gif" alt="" loading="lazy"><span class="scan"></span><span class="what">${what}</span><span class="play">play</span></a><span class="best"></span><button class="slot" type="button"></button>`;
@@ -115,5 +116,5 @@ let tick=0;addEventListener('scroll',()=>{if(tick)return;tick=1;setTimeout(()=>{
 addEventListener('resize',()=>cur&&walk(cur,1));
 let snd=false,mus;const play=f=>{const a=new Audio('snd/'+f);a.volume=.5;a.play().catch(()=>{})};
 $('#music').onclick=e=>{snd=!snd;if(!mus){mus=new Audio('snd/m_hall.mp3');mus.loop=true;mus.volume=.35}snd?mus.play().catch(()=>{}):mus.pause();e.target.textContent=snd?'Music off':'Music on'};
-paint();addEventListener('load',()=>{const c=document.getElementById(location.hash.slice(1))||document.getElementById('deeper');if(G[location.hash.slice(1)])c.scrollIntoView({block:'center',behavior:'instant'});walk(c,1)});
+paint();addEventListener('load',()=>{const c=document.getElementById(location.hash.slice(1))||document.getElementById('deeper');if(location.hash&&c.id===location.hash.slice(1))c.scrollIntoView({block:'center',behavior:'instant'});if(c.closest('.wall'))walk(c,1)});
 </script></body></html>

@@ -1,4 +1,4 @@
-// Pig Crawl: fall down the dungeon. Eat to get fat. Fat breaks floors.
+// Pigfall: fall down the dungeon. Eat to get fat. Fat breaks floors.
 (() => {
 const { W, H, g, R, RI, pick, spr, txt } = K;
 const LX = 250, RX = 1030, M = 60;   // shaft edges, pixels per metre
@@ -15,7 +15,7 @@ function mob(x, y, big, fly) {
 }
 function gen() {
   while (genY < cam + H + 700) {
-    const m = genY / M, w = RX - LX, hard = Math.min(1, m / 450); row++; const t = K.clamp(RI(1 + Math.floor(hard * 3.4), 1 + Math.floor(hard * 5 + .6)), 1, 7), k = row < 3 ? 0 : pick(['solid', 'gap', 'gap', 'steps', 'zoo', 'air', 'solid', 'spikes', 'barrel']);
+    const m = genY / M, w = RX - LX, hard = Math.min(1, m / 700); row++; const t = K.clamp(RI(1 + Math.floor(hard * 2.4), 1 + Math.floor(hard * 4 + .5)), 1, 7), k = row < 3 ? 0 : pick(['solid', 'gap', 'gap', 'steps', 'zoo', 'air', 'solid', 'spikes', 'barrel']);
     if (!k) { if (row === 1) for (let i = 0; i < 5; i++) food.push({ k: 'i_carrot', v: .8, x: 640, y: genY - 300 + i * 90, ph: i }); else { ledge(LX, genY, w, 1); } }
     else if (k === 'solid') { const g0 = R(w - 190) + LX, a = ledge(LX, genY, g0 - LX, t + (R() < .4 ? 1 : 0)); const n = ledge(g0, genY, 190, Math.max(1, t - 1)); ledge(g0 + 190, genY, RX - g0 - 190, a.t); if (R() < .6) mob(LX + R(80, w - 80), genY, R() < .35); if (R() < .7) snack(g0 + 95, genY - 110); }
     else if (k === 'gap') { const gx = LX + R(w - 210), gw = 210; if (gx > LX + 20) ledge(LX, genY, gx - LX, t + 1); if (gx + gw < RX - 20) ledge(gx + gw, genY, RX - gx - gw, t + 1); if (R() < .55) mob(gx + gw / 2, genY + 40, true, true); else snack(gx + gw / 2, genY); }
@@ -29,19 +29,19 @@ function gen() {
 }
 function snack(x, y) { const f = pick(FOOD); food.push({ k: f[0], v: f[1], x: K.clamp(x, LX + 40, RX - 40), y, ph: R(6) }); }
 function hurt(m) {
-  if (P.inv > 0) return; P.inv = 1.1; const n = 2 + (m && m.r > 90 ? 1 : 0); K.snd(pick(['grunt1', 'grunt2']), 1); K.shake(.5); K.stop(.09); combo = 0; for (let i = 0; i < Math.min(5, Math.ceil(P.fat)); i++) K.burst(P.x, P.y, 1, '#fff', { spr: 'i_meat', r: 11, v: 700, life: 1, g: 1400 });
+  if (P.inv > 0) return; P.inv = 1.7; const n = 1.2 + (m && m.r > 90 ? .8 : 0); K.snd(pick(['grunt1', 'grunt2']), 1); K.shake(.5); K.stop(.09); combo = 0; for (let i = 0; i < Math.min(5, Math.ceil(P.fat)); i++) K.burst(P.x, P.y, 1, '#fff', { spr: 'i_meat', r: 11, v: 700, life: 1, g: 1400 });
   P.fat -= n; P.vy = -420; P.vx = (P.x < (m ? m.x : 640) ? -1 : 1) * 420; K.pop('ow', P.x, P.y - 50, '#ff5a4a', 44); if (P.fat < 0) die(m ? 'A ' + ({ spikey: 'spiked ball', tweeter: 'chick' }[m.k] || m.k) + ' got you at ' : '', m);
 }
 function die(s, m) { if (dead) return; dead = .8; P.why = s; P.m = m; K.snd('squash'); K.slow(.3, .8); }
 function smash(f) {
-  f.gone = 1; combo++; P.fat = Math.max(0, P.fat - .3 * f.t - .1); const pts = f.t * 10 * Math.min(combo, 8); K.score += pts; K.stop(.03 + f.t * .012); K.shake(.16 + f.t * .07); K.snd(f.t > 2 ? 'stone' : pick(['chestbreak', 'stone']), .6 + f.t * .1, 1 + combo * .03);
+  f.gone = 1; combo++; P.fat = Math.max(0, P.fat - .2 * f.t - .06); const pts = f.t * 10 * Math.min(combo, 8); K.score += pts; K.stop(.03 + f.t * .012); K.shake(.16 + f.t * .07); K.snd(f.t > 2 ? 'stone' : pick(['chestbreak', 'stone']), .6 + f.t * .1, 1 + combo * .03);
   K.pop(combo > 1 ? 'x' + combo : 'crunch', P.x, P.y - rad() - 10, WALL[f.z][1], 28 + Math.min(30, combo * 4)); const a = Math.max(f.x, P.x - 190), b = Math.min(f.x + f.w, P.x + 190);
   for (let i = 0; i < 9 + f.t * 3; i++) bits.push({ x: R(a, b), y: f.y + R(f.h), vx: R(-340, 340), vy: R(-420, 60), a: R(6), va: R(-8, 8), s: R(14, 34), z: f.z, l: 1.4 }); K.burst(P.x, f.y, 10, WALL[f.z][1], { v: 500 });
   // only the bit under the pig breaks, the rest stays hanging
   if (a - f.x > 40) floors.push({ x: f.x, y: f.y, w: a - f.x, t: f.t, h: f.h, z: f.z, s: f.s, gone: 0 }); if (f.x + f.w - b > 40) floors.push({ x: b, y: f.y, w: f.x + f.w - b, t: f.t, h: f.h, z: f.z, s: f.s + 3, gone: 0 });
 }
 K.game({
-  id: 'pig', tag: 'Nobody pushed the pig. The floor gave up.', name: 'Pig Crawl', hot: '#ff8ad0', music: 'm_pig', unit: ' m',
+  id: 'pig', tag: 'Nobody pushed the pig. The floor gave up.', name: 'Pigfall', hot: '#ff8ad0', music: 'm_pig', unit: ' m',
   sprites: ['pig_falling', 'logo_pig', 'spikey', 'i_explosive_barrel', 'i_meat', 'skeleton_head', 'rat_skull_open', 'rat_skull', ...ANIMALS.map(a => a[0]), ...FOOD.map(f => f[0]), ...WALL.map(w => w[0])],
   how: [['left right', 'or the mouse, to steer'], ['eat', 'anything smaller than you'], ['fat', 'smashes through thick floors'], ['space', 'hop']],
   start() { P = { x: 640, y: 0, vx: 0, vy: 200, fat: 1.5, a: 0, inv: 0, gr: null, sq: 1 }; cam = -260; floors = []; mobs = []; food = []; bits = []; genY = 520; maw = -900; combo = 0; dead = 0; eaten = 0; row = 0; this.mouse = 0; gen(); },
@@ -66,7 +66,7 @@ K.game({
     }
     mobs = mobs.filter(m => !m.dead && m.y > cam - 700);
     for (const f of food) if (Math.hypot(f.x - P.x, f.y - P.y) < r + 30) { f.got = 1; P.fat = Math.min(10, P.fat + f.v); K.snd('l_eat', .5); K.pop('+', f.x, f.y, '#ffd23c'); P.sq = 1.15; } food = food.filter(f => !f.got && f.y > cam - 500);
-    const m = P.y / M; maw = Math.max(maw + (170 + Math.min(330, m * .75)) * dt, P.y - 1050); if (maw > P.y - r - 30) die('', 'maw');
+    const m = P.y / M; maw = Math.max(maw + (130 + Math.min(210, m * .42)) * dt, P.y - 1250); if (maw > P.y - r - 30) die('', 'maw');
     cam = K.ease(cam, P.y - 235 + P.vy * .09, 9, dt); K.score = Math.max(K.score * 0, Math.floor(m)); gen(); if (K.rt - K.m.moved > 99) this.mouse = 0;
   },
   draw() {
@@ -90,7 +90,7 @@ K.game({
     // how fat you are, as a pig in a circle that fills the circle
     txt('fat', 1160, 60, 34, { out: '#000' }); K.circ(1160, 165, 84, { c: '#fff', w: 4, fill: '#000' }); spr('pig_falling', 1160, 165, 30 + P.fat * 12.4, { a: Math.sin(K.rt * 2) * .1 }); txt(f1 + '', 1160, 284, 60, { c: '#ff8ad0', out: '#000' }); txt('breaks up to', 1160, 324, 20, { body: true, out: '#000' }); for (let i = 0; i < 8; i++) { K.box(1110, 350 + i * 22, 100, 16, { c: i < f1 ? '#ff8ad0' : '#55555c', fill: i < f1 ? '#ff8ad0' : '#000', w: 3, j: 2, seed: i }); }
   },
-  title(t) { for (let y = 0; y < 8; y++) for (const x of [-20, 84, 1196, 1300]) spr('t_brick', x, ((y * 104 - t * 260) % 832 + 832) % 832 - 50, 105, { al: .5 }); for (let i = 0; i < 16; i++) { const x = 700 + K.hash(i) * 440, y = ((K.hash(i + 9) * 900 - t * 900) % 900 + 900) % 900 - 90; g.strokeStyle = '#444'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 60 + 60 * K.hash(i + 3)); g.stroke(); } spr('pig_falling', 890 + Math.sin(t * 1.3) * 30, 350 + Math.sin(t * 2.1) * 24, 520, { a: -.15 + Math.sin(t * 1.7) * .1 }); spr('logo_pig', 340, 170, 230, { a: -.05 });  },
+  title(t) { for (let y = 0; y < 8; y++) for (const x of [-20, 84, 1196, 1300]) spr('t_brick', x, ((y * 104 - t * 260) % 832 + 832) % 832 - 50, 105, { al: .5 }); for (let i = 0; i < 16; i++) { const x = 700 + K.hash(i) * 440, y = ((K.hash(i + 9) * 900 - t * 900) % 900 + 900) % 900 - 90; g.strokeStyle = '#444'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 60 + 60 * K.hash(i + 3)); g.stroke(); } spr('pig_falling', 890 + Math.sin(t * 1.3) * 30, 350 + Math.sin(t * 2.1) * 24, 520, { a: -.15 + Math.sin(t * 1.7) * .1 }); txt('Pigfall', 96, 190, 150, { al: 'left', out: '#000', c: '#ff8ad0', a: -.05 });  },
   bot(dt) { let best = 640, bs = -1e9; for (let x = LX + 60; x < RX - 40; x += 40) { let s = -Math.abs(x - P.x) * .25; for (const m of mobs) { const dy = m.y - P.y; if (dy > -60 && dy < 520 && Math.abs(m.x - x) < m.r + rad()) s += (m.barrel ? 220 : m.spike || rad() < m.r * .92 ? -900 : 260); } for (const f of food) { const dy = f.y - P.y; if (dy > -40 && dy < 520 && Math.abs(f.x - x) < rad() + 10) s += 170; } for (const f of floors) { const dy = f.y - P.y; if (dy > 0 && dy < 420 && x > f.x - 10 && x < f.x + f.w + 10 && Math.floor(P.fat) < f.t) s -= 420; } if (s > bs) { bs = s; best = x; } } K.botmv = { x: K.clamp((best - P.x) / 60, -1, 1), y: 0 }; }
 });
 })();

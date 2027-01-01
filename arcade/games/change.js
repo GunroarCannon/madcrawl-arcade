@@ -1,21 +1,22 @@
 // Loose Change: drop coins, two the same squash into a bigger one. The boss has orders.
 (() => {
 const { W, H, g, R, RI, pick, spr, txt } = K;
-const L = 400, RR = 880, FL = 676, TOPY = 176;   // the jar
+const L = 400, RR = 880, TOPY = 176;   // the jar
+let FL = 676, rise = 0;
 const T = [   // radius, metal, face, beaten face, worth
   [21, 'bronze', 'face_1', 'face_1_beatup', 1], [29, 'silver', 'face_2', 'face_2_beatup', 2], [38, 'gold', 'lady_1', 'lady_1_beatup', 5], [49, 'bronze', 'face_3', 'face_3_beatup', 10], [61, 'silver', 'lady_2', 'lady_2_beatup', 25],
   [75, 'gold', 'face_6', 'face_6_beatup', 50], [91, 'bronze', 'lady_3', 'lady_3_beatup_1', 100], [109, 'silver', 'face_4', 'face_4', 250], [130, 'diamond', 'face_5', 'face_5', 1000]];
 let cs, held, next, hx, cd, joy, armed, order, drops, over, dead, boss, chain, chT, made, say, junkIn;
 const coin = (t, x, y, o = {}) => { const c = Object.assign({ t, x, y, px: x, py: y, r: t < 0 ? 33 : T[t][0], a: R(-.2, .2), hurt: 0, born: K.t, hp: 2, high: 0 }, o); cs.push(c); return c; };
-const roll = () => pick([0, 0, 0, 1, 1, 1, 2, 2, 3]);
+const roll = () => pick(order && order.n > 5 ? [0, 1, 1, 2, 2, 3, 3, 4] : order && order.n > 2 ? [0, 0, 1, 1, 2, 2, 3, 3] : [0, 0, 0, 1, 1, 1, 2, 2, 3]);
 function talk(s, f = 0) { say = { s, t: 0, f }; }
-function newOrder() { const t = Math.min(7, 3 + Math.floor((order ? order.n : 0) / 2) + (R() < .4 ? 1 : 0)); order = { t, left: 9 + t * 3, n: order ? order.n + 1 : 1 }; talk(pick(['Make me a ' + T[t][4] + '.', 'I want a ' + T[t][4] + '. Chop chop.', 'Somebody owes me a ' + T[t][4] + '.', 'Where is my ' + T[t][4] + '?'])); }
-function drop() { if (cd > 0 || dead) return; const r = T[held][0]; coin(held, K.clamp(hx, L + r + 2, RR - r - 2), TOPY - 66, { py: TOPY - 66 - 2.4 }); held = next; next = roll(); cd = .42; drops++; K.snd('swish2', .3); chain = 0; if (--order.left <= 0) { junkIn = 3; order.left = 99; talk(pick(['Fine. Have these.', 'You are costing me money.', 'I will take it out of your jar.']), 1); K.snd('cluck', .9); K.snd('drum', .5); boss.hop = 1; } }
+function newOrder() { const t = Math.min(7, 3 + Math.floor((order ? order.n : 0) / 1.6) + (R() < .4 ? 1 : 0)); order = { t, left: Math.max(7, 6 + t * 2 + Math.floor(t * t * .35) - Math.floor((order ? order.n : 0) / 3)), n: order ? order.n + 1 : 1 }; talk(pick(['Make me a ' + T[t][4] + '.', 'I want a ' + T[t][4] + '. Chop chop.', 'Somebody owes me a ' + T[t][4] + '.', 'Where is my ' + T[t][4] + '?'])); }
+function drop() { if (cd > 0 || dead) return; const r = T[held][0]; coin(held, K.clamp(hx, L + r + 2, RR - r - 2), TOPY - 66, { py: TOPY - 66 - 2.4 }); held = next; next = roll(); cd = .42; drops++; K.snd('swish2', .3); chain = 0; if (--order.left <= 0) { rise = Math.min(190, rise + 14); junkIn = .7 * Math.min(8, 4 + Math.floor(order.n / 2)) + .2; order.left = 99; talk(pick(['Fine. Have these.', 'You are costing me money.', 'I will take it out of your jar.']), 1); K.snd('cluck', .9); K.snd('drum', .5); boss.hop = 1; } }
 function merge(a, b) {
-  const t = a.t + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; a.gone = b.gone = true; chain++; chT = 1.2; const w = T[t][4]; made = Math.max(made, t); K.score += w * chain; joy = Math.min(1, joy + .035 + t * .012); const c = coin(t, x, y); c.r = T[t][0] * .7; c.grow = 1; c.hurt = 0;
+  const t = a.t + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; a.gone = b.gone = true; chain++; chT = 1.2; const w = T[t][4]; made = Math.max(made, t); K.score += w * chain; joy = Math.min(1, joy + .02 + t * .007); const c = coin(t, x, y); c.r = T[t][0] * .7; c.grow = 1; c.hurt = 0;
   K.pop((chain > 1 ? 'x' + chain + '  ' : '') + '+' + w * chain, x, y - 20, '#ffd23c', 26 + t * 4 + chain * 3); K.ring(x, y, T[t][0] * 1.7, '#ffd23c'); K.burst(x, y, 8 + t * 2, ['#ffd23c', '#fff', '#c9a22b'], { v: 300 + t * 40 }); K.snd('quarter', .5, 1.5 - t * .09 + chain * .06); if (t > 4) { K.snd('coins', .7); K.shake(.1 + t * .05); K.stop(.05); } if (t > 5) K.snd(pick(['yeah', 'woohoo']), .6);
   for (const j of cs) if (j.t < 0 && !j.gone && Math.hypot(j.x - x, j.y - y) < T[t][0] + 70) { if (--j.hp <= 0) crush(j); else { j.hurt = .4; K.snd('bones', .6); } }
-  if (t === order.t || t > order.t) { K.score += T[order.t][4]; K.pop('paid +' + T[order.t][4], boss.x, boss.y - 120, '#7bdc6a', 40); boss.happy = 2; joy = Math.min(1, joy + .3); K.snd('powerup', .8); newOrder(); }
+  if (t === order.t || t > order.t) { K.score += T[order.t][4]; K.pop('paid +' + T[order.t][4], boss.x, boss.y - 120, '#7bdc6a', 40); boss.happy = 2; joy = Math.min(1, joy + .18); rise = Math.min(190, rise + 20); K.snd('powerup', .8); newOrder(); }
   if (t === 8) { K.slow(.3, 1); K.shake(.8); talk('Is that a diamond?'); }
 }
 function crush(c, big) { c.gone = true; K.burst(c.x, c.y, big ? 34 : 12, c.t < 0 ? ['#fff', '#d8c040'] : ['#c81818', '#ff3a2a', '#ffd23c'], { v: big ? 620 : 380, g: 900 }); K.fx('fx_hit1', c.x, c.y, c.r * 3, 24); K.snd(c.t < 0 ? 'bones' : 'squash', .9); if (big) { K.snd('scream2', .6, 1.3 - Math.max(0, c.t) * .07); K.shake(.5); K.stop(.09); for (let i = 0; i < 6 && c.t > 1; i++) K.burst(c.x, c.y, 1, '#fff', { spr: 'c_bronze', r: 7, v: 700, g: 1500, life: 1 }); } }
@@ -32,20 +33,21 @@ K.game({
   id: 'change', tag: 'The boss wants his money in bigger coins.', name: 'Loose Change', font: 'Nick', hot: '#ffd23c', music: 'm_change',
   sprites: ['c_bronze', 'c_silver', 'c_gold', 'c_diamond', 'it_golden_skull', 'j_chicken_ceo', 'j_chicken_ceo_hurt', 'j_cities', 'i_hammer', 'j_title', 'c_crack1', 'j_heart', 'fx_hit1', ...T.flatMap(t => ['f_' + t[2], 'f_' + t[3]])],
   how: [['mouse', 'aims. Click to drop a coin'], ['two the same', 'squash into a bigger one'], ['the boss', 'wants a certain coin, or he throws skulls'], ['joy', 'fills up. Then smash any coin you like']],
-  start() { cs = []; held = 0; next = 1; hx = 640; cd = 0; joy = 0; armed = false; drops = 0; over = 0; dead = 0; boss = { x: 1090, y: 330, hop: 0, happy: 0 }; chain = 0; chT = 0; made = 0; say = null; junkIn = 0; order = null; newOrder(); order.t = 3; order.left = 18; talk('Make me a 10. You have 18 coins.'); },
+  start() { FL = 676; rise = 0; cs = []; held = 0; next = 1; hx = 640; cd = 0; joy = 0; armed = false; drops = 0; over = 0; dead = 0; boss = { x: 1090, y: 330, hop: 0, happy: 0 }; chain = 0; chT = 0; made = 0; say = null; junkIn = 0; order = null; newOrder(); order.t = 3; order.left = 14; talk('Make me a 10. You have 14 coins.'); },
   update(dt) {
     cd -= dt; if (say) { say.t += dt; if (say.t > 4) say = null; } boss.hop = K.ease(boss.hop, 0, 4, dt); boss.happy -= dt; const key = K.mv().x; if (key) { K.m.x = K.clamp(hx + key * 520 * dt, L, RR); hx = K.m.x; } hx = K.ease(hx, K.clamp(K.m.x, L + T[held][0], RR - T[held][0]), 22, dt);
     if (dead) { dead -= dt; phys(dt * .5); if (dead <= 0) K.over({ title: 'Overdrawn', line: 'The jar spilled. Your biggest coin was a ' + T[made][4] + ', and the boss says you still owe him.', tip: 'keep the big ones on one side and feed small ones down the other.' }); return; }
     if (joy >= 1 && !armed && (K.hit('act') || K.m.hit && Math.hypot(K.m.x - 210, K.m.y - 480) < 90)) { armed = true; K.snd('swish', .6); K.m.hit = false; } else if (armed && K.m.hit) { const c = cs.find(c => Math.hypot(c.x - K.m.x, c.y - K.m.y) < c.r); if (c) smash(c); else armed = false; } else if (!armed && (K.m.hit && K.m.x > L - 60 && K.m.x < RR + 60 || K.hit('act') || K.hit('down'))) drop();
-    if (junkIn > 0) { junkIn -= dt; const k = Math.floor((junkIn + dt) / .7), j = Math.floor(junkIn / .7); if (j < k && k < 4) { const c = coin(-1, 860, 120); c.px = c.x + R(2, 6); c.py = c.y - 2; K.snd('swish', .5); } if (junkIn <= 0) { junkIn = 0; const n = order.n; newOrder(); } }
-    phys(dt); let hi = false; for (const c of cs) { c.hurt = Math.max(0, c.hurt - dt); const slow = Math.hypot(c.x - c.px, c.y - c.py) < .6; if (c.y - c.r < TOPY && slow && K.t - c.born > 1) { hi = true; c.high = 1; } else c.high = 0; } over = hi ? over + dt : Math.max(0, over - dt * 2); if (over > 3) { dead = 1.6; K.snd('no', .8); K.snd('trombone', .6); talk('Clean that up.', 1); }
+    if (junkIn > 0) { const many = Math.min(8, 4 + Math.floor(order.n / 2)); junkIn -= dt; const k = Math.floor((junkIn + dt) / .7), j = Math.floor(junkIn / .7); if (j < k && k < many) { const c = coin(-1, 860, 120); c.px = c.x + R(2, 6); c.py = c.y - 2; K.snd('swish', .5); } if (junkIn <= 0) { junkIn = 0; const n = order.n; newOrder(); } }
+    FL = K.ease(FL, 676 - rise, 2, dt); phys(dt); let hi = false; for (const c of cs) { c.hurt = Math.max(0, c.hurt - dt); const slow = Math.hypot(c.x - c.px, c.y - c.py) < .6; if (c.y - c.r < TOPY && slow && K.t - c.born > 1) { hi = true; c.high = 1; } else c.high = 0; } over = hi ? over + dt : Math.max(0, over - dt * 2); if (over > 2.2) { dead = 1.6; K.snd('no', .8); K.snd('trombone', .6); talk('Clean that up.', 1); }
   },
   draw() {
     spr('j_cities', 640, 420, 620, { al: .5 }); g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(L, TOPY - 6, RR - L, FL - TOPY + 6);
     const dg = over > 0 ? .4 + .4 * Math.sin(K.rt * 16) : .3; g.globalAlpha = dg; g.setLineDash([16, 14]); g.strokeStyle = over > 0 ? '#ff4a3a' : '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(L, TOPY); g.lineTo(RR, TOPY); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     if (!armed && !dead) { const r = T[held][0]; g.globalAlpha = .18; g.fillStyle = '#fff'; g.fillRect(hx - 2, TOPY - 60, 4, FL - TOPY + 60); g.globalAlpha = cd > 0 ? .3 : 1; face({ t: held, x: hx, y: TOPY - 66, r, a: 0, hurt: 0 }); g.globalAlpha = 1; }
+    if (FL < 674) { K.line([[L, FL], [RR, FL], [RR, 680], [L, 680]], { close: true, fill: '#1a0d0d', c: '#ff5a4a', w: 5, j: 3, step: 60, seed: 9 }); for (let x = L + 20; x < RR; x += 34) { g.strokeStyle = '#5a1e18'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, FL + 8); g.lineTo(x - 14, 674); g.stroke(); } if (FL < 640) txt('your debt', 640, (FL + 680) / 2, Math.min(40, (676 - FL) * .6), { c: '#ff8a7a', out: '#000' }); }
     for (const c of cs) face(c, armed && Math.hypot(c.x - K.m.x, c.y - K.m.y) < c.r);
-    K.line([[L - 30, TOPY - 74], [L - 5, TOPY - 40], [L - 4, FL + 5], [RR + 4, FL + 5], [RR + 5, TOPY - 40], [RR + 30, TOPY - 74]], { w: 9, j: 4, step: 80 }); K.line([[L - 16, TOPY + 20], [L - 16, FL + 16], [RR + 16, FL + 16], [RR + 16, TOPY + 20]], { w: 4, j: 4, step: 80, seed: 5 });
+    K.line([[L - 30, TOPY - 74], [L - 5, TOPY - 40], [L - 4, 681], [RR + 4, 681], [RR + 5, TOPY - 40], [RR + 30, TOPY - 74]], { w: 9, j: 4, step: 80 }); K.line([[L - 16, TOPY + 20], [L - 16, 692], [RR + 16, 692], [RR + 16, TOPY + 20]], { w: 4, j: 4, step: 80, seed: 5 });
     K.drawFx();
     txt(K.score + '', 210, 74, 74, { c: '#ffd23c', out: '#000', max: 330 }); txt('next', 130, 178, 30); face({ t: next, x: 250, y: 178, r: Math.min(42, T[next][0] * 1.15), a: 0, hurt: 0 });
     // joy is a heart that fills up

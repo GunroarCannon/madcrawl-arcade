@@ -75,6 +75,7 @@ section.finding{padding:26px 28px 34px}.finding .shots,.finding .from,.finding .
 #maybe{--bg:#46464a;--f:Neue}
 section>*{position:relative}
 
+nav a.arc{background:var(--hot,#ffdc4a);color:#000;padding:6px 16px;border-radius:9px 4px 11px 5px;font-weight:700;text-decoration:none}
 dialog{border:0;padding:0;background:#0b0a0c;color:#fff;width:min(94vw,1180px);max-height:94vh;border:4px solid #fff;border-radius:16px 5px 20px 7px}
 dialog[open]{animation:in .24s cubic-bezier(.3,1.5,.5,1)}
 @keyframes in{from{transform:scale(.86) rotate(-2deg);opacity:0}}
@@ -94,13 +95,14 @@ dialog::backdrop{background:#000c}
 </head>
 <body>
 <header><img src="art/madcrawl/nest/assets/title/mob.png" alt="The Madcrawl monster crowd"><div><h1>Everything I drew</h1><p id="sum"></p></div></header>
-<nav aria-label="Games"><span id="links" style="display:contents"></span>
+<nav aria-label="Games"><a class="arc" href="arcade/index.html">Play the arcade</a><span id="links" style="display:contents"></span>
 <span class="tools"><input type="search" id="q" placeholder="Find a sprite" aria-label="Find a sprite"><label>Size <input type="range" id="size" min="56" max="240"></label></span></nav>
 <main id="main"></main><p class="nope" id="nope">Nothing has that name.</p>
 <dialog id="dlg" aria-label="Picture"><div id="big"><img alt=""></div><div id="info"><div><strong></strong><p id="d1"></p><p id="d2"></p></div><button id="copy">Copy file path</button><button id="shut">Close</button></div></dialog>
 <script src="data.js"></script>
 <script>
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const GIF={dust:'dust',madcrawl:'mad',soul:'soul',joycoin:'joycoin',loop:'loop',splash:'splash'};
 const LOGO={dust:'art/dust/assets/ffull_title.png',madcrawl:'art/madcrawl/nest/assets/titlescreen/text.png',joycoin:'art/joycoin/coingame/assets/title.png',courserep:'art/courserep/course_rep/assets/title/course_rep.png'};
 const {projects,maybe}=window.ART,main=$('#main'),dlg=$('#dlg');let path='';
 const total=projects.reduce((a,p)=>a+p.n,0);
@@ -113,6 +115,7 @@ function tile(o,sec){const b=el('button','a'+(o.w/o.h>2.1&&o.w>150?' wide':'')+(
 function section(id,name,n,src,shots,groups,note){const s=el('section');s.id=id;s.setAttribute('aria-label',name);const top=el('div','top'),nm=el('div','name'),h=el('h2');
  if(LOGO[id]){const i=el('img');i.alt=name;i.src=LOGO[id];i.onerror=()=>{h.textContent=name};h.append(i)}else h.textContent=name;
  const fr=el('p','from');fr.append(el('b','',`${n} drawings`),document.createTextNode(note||src));nm.append(h,fr);top.append(nm);
+ if(GIF[id])shots=['arcade/gifs/og_'+GIF[id]+'.gif',...shots];
  if(shots.length){const g=el('div','shots'+(['',' one',' two',' three'][shots.length]||''));shots.forEach((x,i)=>{const b=el('button');b.type='button';const m=el('img');m.src=x;m.loading='lazy';m.alt=`${name} gameplay ${i+1}`;b.append(m);
   b.onclick=()=>show(x,name,id=='cute'?'Captured 31 December 2026. The game places these characters off screen, so they were moved into view for this picture.':'Gameplay, captured 31 December 2026','C:/Users/hmmm/love2d-art/'+x,'C:/Users/hmmm/love2d-art/'+x,'#000');g.append(b)});top.append(g)}
  else if(id=='courserep')top.append(el('p','none','No gameplay picture yet. This game’s own notes say never to launch it.'));
