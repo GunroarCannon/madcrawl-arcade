@@ -63,7 +63,7 @@ header img{position:absolute;right:3vw;bottom:0;height:88%;-webkit-mask:linear-g
 @media(max-width:700px){.poster{margin-bottom:8px}.purse{margin-left:0}.wall{padding-bottom:140px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style></head><body>
-<header><h1>Toybox <b>Arcade</b></h1><img src="img/mob.png" alt=""><p>Ten small games made out of your drawings. Play a few, then put your three coins in the ones worth making properly.</p></header>
+<header><h1>Toybox <b>Arcade</b></h1><img src="img/mob.png" alt=""><p>Twenty-two small games made out of your drawings. Play a few, then put your three coins in the ones worth making properly.</p></header>
 <div class="tools"><a href="../index.html">All the drawings</a><button id="music" type="button" style="text-decoration:underline;text-underline-offset:5px">Music on</button><span class="purse" id="purse" aria-live="polite"></span></div>
 <main id="hall"></main>
 <section class="others"><h2>Your other games, playing</h2><div class="row" id="others"></div></section>
@@ -80,12 +80,24 @@ const G={   // name, sign font, sign size, colour, width, tilt, what it is
  change:['Loose Change','Nick',12.5,'#ffd23c',440,-.9,'Drop coins, squash two into a bigger one, keep the boss paid.'],
  flesh:['Pound of Flesh','Nick',11.4,'#ff5a4a',400,1.1,'Cut coins in half to make rent. If you are short, sell an organ and lose what it did.'],
  ring:['Same Day Again','Sketch',9.6,'#ff4d6d',450,.8,'Your day is a ring of cards that plays by itself at whatever is in the kitchen.'],
- wrong:['Spot the Monster','Sketch',9.6,'#9dff5a',390,-1.1,'Remember the cards. One of them might be the monster.']};
+ wrong:['Spot the Monster','Sketch',9.6,'#9dff5a',390,-1.1,'Remember the cards. One of them might be the monster.'],
+ nap:['Let It Sleep','Chunky',9.4,'#b48cff',400,1,'Steal gold from a sleeping king. Tiptoe when he stops snoring.'],
+ stairs:['Hold the Stairs','Chunky',10,'#ff9f3a',430,-.7,'Build the dungeon yourself. Rocks, hunters and bear traps. Keep them off the stairs.'],
+ dress:['Dress Rehearsal','Wild',10,'#4ff0ff',420,1.2,'Shop for your hero, then watch the fight. The dungeon dresses to beat you.'],
+ parry:['Return to Sender','Dirty',11,'#ff4d6d',430,-1,'You only have a sword. Hit the red bullets back at the boss.'],
+ roulette:['Gun Roulette','Dirty',14,'#9dff5a',400,.9,'Your gun changes every seven seconds. The wheel shows what is next.'],
+ graze:['Close Shave','Dirty',15.5,'#ff4ff0',380,-.8,'No gun at all. Fly close to bullets to charge up, then crack the eye.'],
+ hat:['Hat Trick','Nick',15.5,'#9dff5a',370,1.1,'Catch the money the boss throws in a top hat. Not the golden bombs.'],
+ flip:['Double or Nothing','Nick',8.6,'#ff8ad8',450,-1,'Flip coins into a pot. Bank it or risk it. Rent is due every week.'],
+ flick:['Pocket Money','Nick',10.8,'#4ff0ff',410,.7,'Flick your coins across a desk and knock theirs off the edge.'],
+ badday:['Bad Day','Sketch',16,'#ff8a1e',370,-1.2,'A card fight where the cards are your day. Run them out of mood first.'],
+ snap:['Snap','Sketch',16,'#ffd23c',330,1,'Call snap when two cards go together. The monsters never do.'],
+ late:['Late Again','Sketch',15,'#4ff0ff',400,-.6,'Turn over cards to get dressed and fed. The numbers say where monsters sleep.']};
 const WALLS=[
- {n:'Madcrawl',f:'Chunky',c:'#fff',bg:'url(img/t_brick.png)',bs:'112px',o:.34,g:['deeper','pig','unicorn'],p:['og_mad.gif','Madcrawl, the original',300,-3],at:1},
- {n:'Soul Prison',f:'Dirty',c:'#ff8a1e',bg:'repeating-linear-gradient(90deg,#5a1408 0 12px,#000 12px 128px)',bs:'auto',o:.8,g:['sentence','kickback','bodies'],p:['og_soul.gif','Soul Prison, the original',320,2.4,'soulog'],at:1},
- {n:'Joycoin',f:'Nick',c:'#ffd23c',bg:'url(img/j_cities.png)',bs:'cover',one:1,o:.75,g:['change','flesh'],p:['og_joycoin.gif','Joycoin, the original',350,-2,'joyog'],at:1},
- {n:'Cards of Loop',f:'Sketch',c:'#fff',bg:'url(img/board.png)',bs:'cover',one:1,o:.6,g:['ring','wrong'],p:['og_loop.gif','Cards of Loop, the original',350,2.8],at:0}];
+ {n:'Madcrawl',f:'Chunky',c:'#fff',bg:'url(img/t_brick.png)',bs:'112px',o:.34,g:['deeper','pig','unicorn','nap','stairs','dress'],p:['og_mad.gif','Madcrawl, the original',300,-3],at:1},
+ {n:'Soul Prison',f:'Dirty',c:'#ff8a1e',bg:'repeating-linear-gradient(90deg,#5a1408 0 12px,#000 12px 128px)',bs:'auto',o:.8,g:['sentence','kickback','bodies','parry','roulette','graze'],p:['og_soul.gif','Soul Prison, the original',320,2.4,'soulog'],at:1},
+ {n:'Joycoin',f:'Nick',c:'#ffd23c',bg:'url(img/j_cities.png)',bs:'cover',one:1,o:.75,g:['change','flesh','hat','flip','flick'],p:['og_joycoin.gif','Joycoin, the original',350,-2,'joyog'],at:1},
+ {n:'Cards of Loop',f:'Sketch',c:'#fff',bg:'url(img/board.png)',bs:'cover',one:1,o:.6,g:['ring','wrong','badday','snap','late'],p:['og_loop.gif','Cards of Loop, the original',350,2.8],at:0}];
 const $=s=>document.querySelector(s),get=(k,d)=>{try{const v=localStorage.getItem('arc_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{localStorage.setItem('arc_'+k,JSON.stringify(v))}catch(e){}};
 let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function ink(pts,j=3){let d='';pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/60));for(let k=0;k<n;k++){const u=k/n;d+=(d?'L':'M')+(p[0]+(q[0]-p[0])*u+(rnd()-.5)*j).toFixed(1)+' '+(p[1]+(q[1]-p[1])*u+(rnd()-.5)*j).toFixed(1)}});return d+'Z'}
@@ -109,7 +121,7 @@ function paint(){const n=3-total();$('#purse').innerHTML=`<span>${n?'Your coins'
  const L=Object.entries(coins).sort((a,b)=>b[1]-a[1]);$('#mine').textContent=L.length?'Your money is on '+L.map(([i,k])=>G[i][0]+(k>1?' ('+k+' coins)':'')).join(', ')+'.':''}
 // the little kid walks to whichever cabinet you are looking at
 const kid=$('#kid');let kx=60,ky=null,tx=60,fl=1,cur=null;
-function spot(c){const r=c.getBoundingClientRect(),f=c.closest('.wall').querySelector('.floor').getBoundingClientRect(),one=innerWidth<700;return{x:Math.max(4,one?r.left+6:r.left-34),y:(one?r.bottom:f.top)+scrollY-(one?0:92)-(one?r.height+112:0)}}
+function spot(c){const r=c.getBoundingClientRect(),f=c.closest('.wall').querySelector('.floor').getBoundingClientRect(),one=innerWidth<700;return{x:Math.max(4,one?r.left+6:r.left-34),y:(one?r.bottom:Math.min(f.top,r.bottom+54))+scrollY-(one?0:92)-(one?r.height+112:0)}}
 function walk(c,now){if(cur===c&&!now)return;cur&&cur.classList.remove('here');cur=c;c.classList.add('here');const s=spot(c);if(ky===null||Math.abs(s.y-ky)>40||now){kx=now?s.x:s.x<innerWidth/2?-80:innerWidth+20;}ky=s.y;tx=s.x}
 let last=performance.now();(function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(cur){const d=tx-kx,go=Math.abs(d)>3;if(go){const v=Math.max(230,Math.abs(d)*2.2)*dt;kx+=Math.sign(d)*Math.min(Math.abs(d),v);fl=Math.sign(d)}const fr=go?Math.floor(t/75)%8:0;kid.style.transform=`translate(${kx}px,${ky}px) scaleX(${fl}) rotate(${go?Math.sin(t/75)*4:0}deg)`;kid.style.backgroundPositionX=-(fr*78*118/144)+'px'}requestAnimationFrame(loop)})(last);kid.style.top=kid.style.left=0;
 let tick=0;addEventListener('scroll',()=>{if(tick)return;tick=1;setTimeout(()=>{tick=0;if(matchMedia('(hover:hover)').matches&&innerWidth>700)return;const m=innerHeight/2,c=[...document.querySelectorAll('.cab')].sort((a,b)=>{const f=e=>{const r=e.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-m)};return f(a)-f(b)})[0];walk(c)},120)},{passive:true});
