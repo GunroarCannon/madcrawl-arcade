@@ -4,6 +4,7 @@
 - [ ] Hall: test walking, climbing, buying a machine, the ticket rat and the stats pages with `tools/drive.js`. Only the look has been checked so far.
 - [ ] Touch controls: try them on a real phone. The sideways view was changed after the last time it was looked at.
 - [ ] Rem Psycho: `m_rem` music does not exist yet, so the game is silent there.
+- [ ] Rem Psycho: add the real game. Notes in [REM-PSYCHO.md](REM-PSYCHO.md). Not started.
 - [ ] Rem Psycho in the drawings gallery (`data.js`, `art/`, `where-from.csv`).
 - [ ] Original Unicorn Blood Sacrifice: the poster is up, a playable version is not made.
 - [ ] More songs, none of them AI made, only ones with a known author and licence. Trippy Monster Hop, Dirty Acid and Cyber Power (Bogart VGM, CC-BY) are ready to add with credit.
