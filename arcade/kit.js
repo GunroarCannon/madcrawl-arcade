@@ -1,8 +1,10 @@
-// Shared kit for the ten arcade games: drawing, sound, input, menus, juice.
+// Shared kit for every arcade game: drawing, sound, input, menus, juice.
 // A game is an object handed to K.game({...}); see any file in games/.
+// The browser and the Godot app both run this file and games/*.js. In Godot, window.HOST is set and
+// the menus (title, pause, pick one of three, the end) are Godot scenes fed by K.ui() and K.cmd().
 (() => {
 const W = 1280, H = 720, Q = new URLSearchParams(location.search);
-const BOT = Q.has('bot'), TEST = Q.has('test');
+const BOT = Q.has('bot'), TEST = Q.has('test'), HOST = window.HOST;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 cv.width = W; cv.height = H;
 const K = window.K = { W, H, g, BOT, TEST, t: 0, rt: 0, state: 'load', score: 0 };
@@ -33,7 +35,7 @@ const imgs = {}, tints = {};
 function load(names) {
   return Promise.all([...new Set(names)].filter(n => !imgs[n]).map(n => new Promise(ok => {
     if (!SPR[n]) { console.error('no sprite ' + n); return ok(); }
-    const im = new Image(); im.onload = im.onerror = () => ok(); im.src = 'img/' + n + '.png'; imgs[n] = im;
+    const im = new Image(); im.onload = im.onerror = () => ok(); im.src = 'img/' + n + '.' + (SPR[n][3] || 'png'); imgs[n] = im;
   })));
 }
 function tinted(n, c) {
@@ -91,18 +93,20 @@ K.circ = (x, y, r, o = {}) => {
 K.shade = (a, c = '#000') => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; };
 
 // ---------- words ----------
-K.font = 'Chunky'; const BODY = 'Comic';
+// Three jobs: the game's own loud face for big names, Head for numbers, buttons and labels, Body for anything you read.
+K.font = 'Chunky'; const BODY = 'Body', HEAD = 'Head', face = (s, size) => size >= 44 && !(K.font === 'Dirty' && /\d/.test(s)) ? K.font : HEAD;
 K.txt = (s, x, y, size, o = {}) => {
-  s = '' + s; if (!o.font && !o.body && K.font === 'Dirty' && /\d/.test(s)) size *= .8;   // that font's 3 has a bar through it
-  g.save(); g.font = `${o.font === BODY || o.body ? 'bold ' : ''}${size}px ${o.body ? BODY : (o.font || (K.font === 'Dirty' && /\d/.test(s) ? 'Chunky' : K.font))}, ${BODY}`;
+  s = '' + s; if (size >= 44 && K.font === 'Dirty' && !o.font && !o.body) s = s.replace(/[BC]/g, c => c.toLowerCase());   // its B and C are blots
+  g.save(); g.font = `${size}px ${o.body ? BODY : o.font || face(s, size)}, ${BODY}`;
   g.textAlign = o.al || 'center'; g.textBaseline = o.base || 'middle'; if (o.alpha !== undefined) g.globalAlpha *= o.alpha;
   g.translate(x, y); if (o.a) g.rotate(o.a); if (o.s) g.scale(o.s, o.s);
   if (o.max) { const m = g.measureText(s).width; if (m > o.max) g.scale(o.max / m, o.max / m); }
   if (o.out) { g.lineJoin = 'round'; g.lineWidth = o.ow || size * .22; g.strokeStyle = o.out; g.strokeText(s, 0, 0); }
+  if (size >= 44 && /px Dirty/.test(g.font)) { g.lineJoin = 'round'; g.lineWidth = size * .025; g.strokeStyle = o.c || '#fff'; g.strokeText(s, 0, 0); }   // that face is a thin scratch, so it gets a fatter nib
   g.fillStyle = o.c || '#fff'; g.fillText(s, 0, 0); const w = g.measureText(s).width; g.restore(); return w;
 };
 K.wrap = (s, x, y, size, maxw, o = {}) => {
-  g.save(); g.font = `${o.body === false ? '' : 'bold '}${size}px ${o.body === false ? K.font : BODY}, ${BODY}`;
+  g.save(); g.font = `${size}px ${o.body === false ? face(s, size) : BODY}, ${BODY}`;
   const out = []; for (const para of s.split('\n')) { let l = ''; for (const w of para.split(' ')) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > maxw && l) { out.push(l); l = w; } else l = t; } out.push(l); }
   g.restore(); out.forEach((l, i) => K.txt(l, x, y + i * size * 1.25, size, Object.assign({ body: true }, o))); return out.length * size * 1.25;
 };
@@ -125,7 +129,7 @@ function playMusic(n) {
 
 // ---------- input ----------
 const keys = {}, hit = {}; const m = K.m = { x: W / 2, y: H / 2, down: false, hit: false, up: false, rhit: false, moved: 0 };
-const map = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'act', Enter: 'ok', Escape: 'esc', KeyP: 'esc', KeyR: 'retry', KeyM: 'mute', KeyE: 'e', KeyQ: 'q', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4' };
+const map = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'act', Enter: 'ok', Escape: 'esc', KeyP: 'esc', KeyR: 'retry', KeyM: 'mute', KeyE: 'e', KeyQ: 'q', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8' };
 addEventListener('keydown', e => { const k = map[e.code]; if (!k) return; e.preventDefault(); if (!keys[k]) hit[k] = true; keys[k] = true; audio(); });
 addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; m.down = false; if (K.state === 'play' && !BOT && !TEST) K.state = 'pause'; });
@@ -136,6 +140,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); const [x, y] = pos(e);
   if (e.pointerType === 'touch') {
     K.touch = true;
+    if (K.pad) { m.x = x; m.y = y; m.down = m.hit = m.ui = true; m.moved = K.rt; return; }
     if (G && G.stick && K.state === 'play' && x < W * .42 && !stick) { stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }; return; }
     if (G && G.touchAct && K.state === 'play' && Math.hypot(x - 1190, y - 620) < 74) { hit.act = true; return; }
   }
@@ -149,12 +154,14 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 K.mv = () => {   // movement as a vector of length 0..1
   if (K.botmv) return K.botmv;
   let x = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), y = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-  if (stick) { x = stick.dx / 60; y = stick.dy / 60; }
+  if (stick) { x = stick.dx / 60; y = stick.dy / 60; } else if (K.pad && (K.pad.x || K.pad.y)) { x = K.pad.x; y = K.pad.y; }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } return { x, y };
 };
 
 // for the self-playing demo
 K.press = k => { hit[k] = true; };
+K.push = (k, v) => { audio(); if (k === 'mouse') { if (v) m.hit = true; else if (m.down) m.up = true; m.down = v; return; } if (v && !keys[k]) hit[k] = true; keys[k] = v; };   // the touch deck's buttons
+K.wake = () => audio();
 K.click = (x, y) => { m.x = x; m.y = y; m.hit = true; };
 K.hold = k => { for (const q of ['up', 'down', 'left', 'right', 'act']) keys[q] = q === k; };
 
@@ -195,97 +202,189 @@ K.drawFx = () => {   // call inside the game's own camera if it has one
 K.fxClear = () => { parts = []; pops = []; rings = []; anims = []; trauma = 0; stopT = 0; slowT = 0; };
 
 // ---------- buttons ----------
+// Menu pieces, all cut from the same inked plate: two corners sawn off, a tab nailed on top, slashes for filler.
+const cut = (x, y, w, h, c) => [[x + c, y], [x + w, y + 3], [x + w - 2, y + h - c], [x + w - c, y + h], [x + 4, y + h - 2], [x, y + c]];
+K.plate = (x, y, w, h, o = {}) => {
+  const c = o.cut || 26, s = o.seed || 5; g.globalAlpha = .55; g.fillStyle = '#000'; g.fillRect(x + 12, y + 14, w, h); g.globalAlpha = 1;
+  K.line(cut(x, y, w, h, c), { close: true, fill: '#0b0b0d', c: '#fff', w: 6, seed: s, j: 2.5 });
+  K.line([[x + w * .55, y + h - 13], [x + w - c - 8, y + h - 13], [x + w - 14, y + h - c - 8], [x + w - 14, y + h * .55]], { c: G.hot, w: 4, seed: s + 1, j: 1.5 });
+  K.line([[x + 13, y + h * .36], [x + 13, y + c + 7], [x + c + 7, y + 13], [x + w * .2, y + 13]], { c: G.hot, w: 4, seed: s + 2, j: 1.5 });
+  if (o.tab) {
+    g.save(); g.font = `34px ${HEAD}`; const tw = Math.min(w - 90, g.measureText(o.tab).width) + 64, tx = o.al === 'mid' ? x + w / 2 - tw / 2 : x + 44; g.restore();
+    K.line([[tx, y - 30], [tx + tw, y - 33], [tx + tw - 22, y + 22], [tx + 20, y + 24]], { close: true, fill: G.hot, c: '#fff', w: 5, seed: s + 3, j: 2 }); K.txt(o.tab, tx + tw / 2, y - 4, 34, { font: HEAD, c: '#000', max: tw - 52 });
+  }
+};
+// a bar made of slashes, filled up to u
+K.slashes = (x, y, w, h, u, c = G.hot) => {
+  const n = Math.max(3, Math.round(w / 17)), d = w / n; for (let i = 0; i < n; i++) { const a = x + i * d, on = (i + .5) / n <= u; g.fillStyle = on ? c : '#35353a'; g.beginPath(); g.moveTo(a + h * .42, y); g.lineTo(a + h * .42 + d * .6, y + (i % 3 - 1)); g.lineTo(a + d * .6, y + h); g.lineTo(a, y + h + (i % 2)); g.fill(); }
+};
+// a key on a keyboard, or a word when it is not one
+K.cap = (s, x, y, size = 21) => {
+  g.save(); g.font = `${size}px ${HEAD}`; const w = Math.max(size * 1.7, g.measureText(s).width + size * 1.05); g.restore();
+  K.line([[x, y - size * .78], [x + w, y - size * .84], [x + w + 2, y + size * .86], [x - 1, y + size * .82]], { close: true, fill: '#fff', c: '#fff', w: 3, seed: x + y, j: 1.5 }); g.fillStyle = G.hot; g.fillRect(x + 2, y + size * .58, w - 3, size * .26);
+  K.txt(s, x + w / 2, y - size * .1, size, { font: HEAD, c: '#000' }); return w;
+};
+const ICON = {   // drawn in a box from -1 to 1
+  play: [[-.6, -.85], [.85, 0], [-.6, .85]], back: [[.8, -.3], [0, -.3], [0, -.85], [-.9, 0], [0, .85], [0, .3], [.8, .3]], lock: [[-.7, -.1], [-.45, -.1], [-.45, -.6], [-.2, -.9], [.2, -.9], [.45, -.6], [.45, -.1], [.7, -.1], [.7, .9], [-.7, .9]],
+  again: [[-.9, -.1], [-.5, -.75], [.25, -.85], [.5, -1.1], [.9, -.1], [-.05, -.2], [.15, -.45], [-.25, -.4], [-.45, 0], [-.3, .4], [.2, .5], [.7, .25], [.8, .6], [.2, .95], [-.5, .8]]
+};
+K.icon = (n, x, y, s, c = '#fff') => { K.line(ICON[n].map(p => [x + p[0] * s, y + p[1] * s]), { close: true, fill: c, c, w: s * .16, j: s * .05, step: 999, seed: 3, still: 1 }); if (n === 'lock') K.circ(x, y + s * .35, s * .17, { fill: '#000', c: '#000', w: 1, still: 1 }); };
+// n: 1 bronze, 2 silver, 3 gold
+K.ticket = (x, y, w, h, n) => { const a = w / 2, b = h / 2; K.line([[x - a, y - b], [x + a, y - b + 2], [x + a, y - 8], [x + a - 9, y], [x + a, y + 8], [x + a - 2, y + b], [x - a, y + b - 2], [x - a, y + 8], [x - a + 9, y], [x - a, y - 8]], { close: true, fill: '#ffdc4a', c: '#fff', w: 4, seed: 5 }); K.line([[x + a * .42, y - b + 9], [x + a * .42, y + b - 9]], { c: '#000', w: 3, seed: 2, still: true }); K.txt('+' + n, x - a * .22, y + 2, h * .7, { font: HEAD, c: '#000' }); };
+K.medal = (x, y, r, n, got) => {
+  const c = got ? MC[n - 1] : '#2a2a2e', dk = got ? ['#8a4e22', '#8f9aa8', '#b8860b'][n - 1] : '#1a1a1d', ink = got ? '#fff' : '#66666c';
+  K.line([[x - r * .62, y - r * 1.95], [x, y - r * 1.95], [x + r * .1, y - r * .6], [x - r * .32, y - r * .6]], { close: true, fill: dk, c: ink, w: 3.5, j: 1, seed: n }); K.line([[x, y - r * 1.95], [x + r * .62, y - r * 1.95], [x + r * .32, y - r * .6], [x - r * .1, y - r * .6]], { close: true, fill: c, c: ink, w: 3.5, j: 1, seed: n + 4 });
+  const p = []; for (let i = 0; i < 20; i++) { const q = i % 2 ? r * .84 : r, a = i / 20 * 6.283; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } K.line(p, { close: true, fill: dk, c: ink, w: 4, j: 1, step: 999, seed: n + 8 }); K.circ(x, y, r * .62, { fill: c, c: got ? '#000' : ink, w: 2.5 }); K.txt('I'.repeat(n), x, y + r * .05, r * .78, { font: HEAD, c: got ? '#000' : ink });
+};
 K.btn = (id, label, x, y, w, h, o = {}) => {
-  const over = !K.touch && Math.abs(m.x - x) < w / 2 && Math.abs(m.y - y) < h / 2, s = over ? 1.05 : 1;
-  g.save(); g.translate(x, y); g.rotate(o.a || 0); g.scale(s, s);
-  K.line([[-w / 2, -h / 2 + 4], [w / 2 - 6, -h / 2], [w / 2, h / 2 - 5], [-w / 2 + 7, h / 2]], { close: true, fill: over || o.on ? (o.hot || G.hot || '#fff') : '#000', c: '#fff', w: 4, seed: x + y });
-  K.txt(label, 0, 2, o.size || h * .48, { c: over || o.on ? '#000' : '#fff', max: w - 26 }); g.restore();
-  const hitIt = m.ui && Math.abs(m.x - x) < w / 2 && Math.abs(m.y - y) < h / 2; if (hitIt) { K.snd('click', 1); m.ui = m.hit = false; } return hitIt;
+  const over = !o.lock && !K.touch && Math.abs(m.x - x) < w / 2 && Math.abs(m.y - y) < h / 2, s = over ? 1.06 : 1, lit = over || o.on, c = Math.min(18, h * .3), ic = o.icon, sz = o.size || h * .5;
+  g.save(); g.translate(x, y); g.rotate(over ? 0 : o.a || 0); g.scale(s, s); g.globalAlpha = .6; g.fillStyle = '#000'; g.fillRect(-w / 2 + 6, -h / 2 + 9, w, h); g.globalAlpha = 1;
+  K.line(cut(-w / 2, -h / 2, w, h, c), { close: true, fill: lit ? (o.hot || G.hot || '#fff') : '#0b0b0d', c: o.lock ? '#66666c' : '#fff', w: h > 56 ? 5 : 4, seed: x + y, j: 2 });
+  if (!lit && !o.lock) K.line([[w / 2 - 9, 0], [w / 2 - 9, h / 2 - c - 3], [w / 2 - c - 3, h / 2 - 9], [w / 5, h / 2 - 9]], { c: o.hot || G.hot, w: 3, seed: x, j: 1 });
+  const col = o.lock ? '#77777d' : lit ? '#000' : '#fff'; if (ic) { g.font = `${sz}px ${HEAD}`; const tw = Math.min(w - 34 - sz, g.measureText(label).width), ix = -(tw + sz * .95) / 2 + sz * .32; K.icon(ic, ix, 0, sz * .32, col); K.txt(label, ix + sz * .6, 2, sz, { font: HEAD, al: 'left', c: col, max: w - 34 - sz }); } else K.txt(label, 0, 2, sz, { font: HEAD, c: col, max: w - 26 });
+  g.restore(); const hitIt = !o.lock && m.ui && Math.abs(m.x - x) < w / 2 && Math.abs(m.y - y) < h / 2; if (hitIt) { K.snd('click', 1); m.ui = m.hit = false; } return hitIt;
 };
 function slider(k, label, y, a, b) {
-  const x0 = 560, x1 = 900, v = opt[k]; K.txt(label, 530, y, 26, { al: 'right', body: true });
-  K.line([[x0, y], [x1, y]], { w: 5, c: '#777', seed: y }); const x = x0 + (v - a) / (b - a) * (x1 - x0);
-  K.line([[x0, y], [x, y]], { w: 9, c: G.hot, seed: y }); K.circ(x, y, 15, { fill: '#fff', c: '#000', w: 4, still: true });
-  if (m.down && Math.abs(m.y - y) < 24 && m.x > x0 - 30 && m.x < x1 + 30) { opt[k] = cl(a + (m.x - x0) / (x1 - x0) * (b - a), a, b); store.set('opt', opt); if (music) { music.volume = opt.music * .6; opt.music > .01 ? music.play().catch(() => { }) : music.pause(); } }
+  const x0 = 590, x1 = 860, v = opt[k]; K.txt(label, 560, y + 2, 29, { al: 'right', font: HEAD }); K.slashes(x0, y - 15, x1 - x0, 30, (v - a) / (b - a)); K.txt(k === 'speed' ? v.toFixed(2) + 'x' : Math.round(v * 100) + '%', 884, y + 2, 27, { al: 'left', font: HEAD, c: G.hot });
+  if (m.down && m.x > x0 - 30 && m.x < x1 + 30 && Math.abs(m.y - y) < 27) { const q = cl((m.x - x0) / (x1 - x0), 0, 1); opt[k] = +(a + (b - a) * q).toFixed(2); store.set('opt', opt); if (music) music.volume = opt.music * .6; }
 }
+
+// ---------- pick one of three ----------
+// A game lists its upgrades as up: { id: { n: name, d: what it does, s: sprite, max: how many you can hold, now() {} } },
+// calls K.offer(heading, then) between stages, and asks K.has('id') how many it holds.
+K.up = {}; let choice = null; K.has = k => K.up[k] || 0;
+K.offer = (head, then) => {
+  const list = G.up, left = K.shuffle(Object.keys(list).filter(k => (K.up[k] || 0) < (list[k].max || 1))).slice(0, 3);
+  if (!left.length || K.state !== 'play') return then && then();
+  choice = { list, left, head, then, t: 0, sel: -1 }; K.state = 'choose'; K.snd('swish2', .6);
+};
+K.take = i => {
+  if (K.state !== 'choose' || choice.t < .3 || !choice.left[i]) return; const c = choice, k = c.left[i], u = c.list[k];
+  K.up[k] = (K.up[k] || 0) + 1; (K.took = K.took || []).push(k); choice = null; K.state = 'play'; K.snd('item', .9); if (u.now) u.now(); if (c.then) c.then(); K.pop(u.n, 640, 300, G.hot, 46);
+};
+function choosing(dt) {
+  const c = choice, n = c.left.length; c.t += dt; if (BOT) { if (c.t > (TEST ? .31 : 1.4)) K.take(K.RI(0, n - 1)); return; }
+  for (let i = 0; i < n; i++) if (hit['' + (i + 1)]) return K.take(i);
+  if (hit.left) c.sel = (c.sel + n + (c.sel < 0 ? 0 : -1)) % n; if (hit.right) c.sel = (c.sel + 1) % n; if ((hit.act || hit.ok) && c.sel >= 0) K.take(c.sel);
+}
+function choiceScreen() {
+  const c = choice, n = c.left.length; K.shade(Math.min(.8, c.t * 5)); K.txt(c.head, 640, 108, 58, { a: -.02, font: HEAD, c: G.hot, out: '#000', max: 1100, s: K.back(c.t * 4) });
+  c.left.forEach((k, i) => {
+    const u = c.list[k], x = 640 + (i - (n - 1) / 2) * 352, e = K.back((c.t - .06 - i * .07) * 3.2), over = c.sel === i || !K.touch && Math.abs(m.x - x) < 156 && Math.abs(m.y - 390) < 196; if (c.t < .06 + i * .07) return;
+    g.save(); g.translate(x, 392 + (1 - e) * 420 - (over ? 14 : 0)); g.rotate(over ? 0 : [-.025, .014, .03][i]); g.scale(over ? 1.04 : 1, over ? 1.04 : 1);
+    K.plate(-150, -188, 300, 376, { seed: i * 7 + 3 }); if (over) K.line(cut(-150, -188, 300, 376, 26), { close: true, c: G.hot, w: 9, seed: i * 7 + 3, j: 2.5 }); K.circ(0, -94, 78, { fill: '#1d1d21', c: '#4a4a50', w: 4, seed: i });
+    if (u.s && SPR[u.s]) { const [, w, h] = SPR[u.s], q = Math.min(124 / h, 130 / w) * h; K.spr(u.s, 0, -94, q, { f: 0, a: Math.sin(K.rt * 3 + i) * .05 }); }
+    K.line([[-134, 6], [136, 2], [128, 50], [-126, 52]], { close: true, fill: over ? '#fff' : G.hot, c: '#fff', w: 4, seed: i + 20, j: 1.5 }); K.txt(u.n, 0, 28, 34, { font: HEAD, c: '#000', max: 244 }); K.wrap(u.d, 0, 78, 20, 250, { c: '#f0f0f0' });
+    if (!K.touch) K.cap(i + 1 + '', -18, 188, 21); if (K.up[k]) K.txt('you have ' + K.up[k], 0, 158, 20, { font: HEAD, c: G.hot }); g.restore();
+    if (m.ui && Math.abs(m.x - x) < 156 && Math.abs(m.y - 390) < 196 && c.t > .3) { m.ui = m.hit = false; c.click = i; }
+  });
+  if (c.click >= 0) K.take(c.click);
+}
+
+// ---------- harder levels and medals ----------
+// Winning opens the next level. Games run 8% faster a level; turn based ones (turns: true) read K.hard themselves.
+const LEVEL = ['normal', 'hard', 'harder', 'cruel'], MEDAL = ['bronze', 'silver', 'gold'], MC = ['#d08a4a', '#dfe6ee', '#ffd23c'];
+K.hard = 0; const open = () => TEST ? 3 : store.get('open_' + G.id, 0);
+function setHard(n) { K.hard = cl(n, 0, open()); if (!TEST) store.set('hard_' + G.id, K.hard); }
+const goals = () => (window.LIST && LIST.games[G.id] || {}).goals || [];
+const medal = s => { let n = 0; for (const q of goals()) if (s >= q) n++; return n; };   // 0 none, 3 gold
 
 // ---------- the loop ----------
 let G, over = null, overT = 0, titleT = 0, best = 0;
 K.game = def => {
   G = def; K.def = def; K.font = def.font || 'Chunky'; G.hot = def.hot || '#ffd23c'; document.title = def.name;
-  best = store.get('best_' + def.id, 0);
-  const fonts = ['Chunky', 'Comic', 'Dirty', 'Nick', 'Sketch', 'Wild'].map(f => document.fonts.load('20px ' + f).catch(() => 0));
+  best = store.get('best_' + def.id, 0); setHard(+(Q.get('hard') ?? store.get('hard_' + def.id, 0)));
+  const fonts = ['Head', 'Body', 'Chunky', 'Dirty', 'Nick', 'Sketch', 'Wild'].map(f => document.fonts.load('20px ' + f).catch(() => 0));
   const common = ['fx_explosion', 'fx_hit1', 'fx_hit2', 'fx_pow'];
-  Promise.all([load(def.sprites.concat(common)), ...fonts]).then(() => { K.state = 'title'; K.ready = true; if (BOT) begin(); });
+  Promise.all([load(def.sprites.concat(common, Object.values(def.up || {}).map(u => u.s))), ...fonts]).then(() => { K.state = 'title'; K.ready = true; if (BOT) begin(); });
 };
 function begin() {
-  over = null; K.score = 0; K.t = 0; K.fxClear(); K.botmv = null; K.state = 'play'; G.start(); playMusic(G.music); K.snd('swish2', .5);
+  if (!BOT && !TEST && window.LEDGER) LEDGER.start(G.id, K.hard); over = null; K.score = 0; K.t = 0; K.fxClear(); K.botmv = null; K.up = {}; K.took = []; choice = null; K.state = 'play'; G.start(); playMusic(G.music); K.snd('swish2', .5);
 }
 K.begin = begin;
 // o: win, title, line (one plain sentence), tip
 K.over = o => {
-  if (K.state !== 'play') return; over = o; overT = 0; K.state = 'over'; const s = Math.floor(K.score);
-  over.best = s > best; if (over.best) { best = s; if (!BOT && !TEST) store.set('best_' + G.id, s); }
+  if (K.state !== 'play') return; over = o; overT = 0; K.state = 'over'; if (K.hard && !G.unit) K.score *= 1 + K.hard * .25; const s = Math.floor(K.score);
+  over.medal = medal(s); over.next = goals()[over.medal]; if (o.win && K.hard === open() && K.hard < 3) { over.opened = LEVEL[K.hard + 1]; if (!BOT && !TEST) store.set('open_' + G.id, K.hard + 1); }
+  const was = best; over.best = s > best; if (over.best) { best = s; if (!BOT && !TEST) store.set('best_' + G.id, s); }
   K.snd(o.win ? 'powerup' : (o.snd || 'death'), .9); K.runs = (K.runs || 0) + 1; K.last = { win: !!o.win, score: s, title: o.title };
-  if (!BOT && !TEST) store.set('plays_' + G.id, store.get('plays_' + G.id, 0) + 1);
+  if (!BOT && !TEST) { store.set('plays_' + G.id, store.get('plays_' + G.id, 0) + 1); if (window.LEDGER) over.got = LEDGER.finish({ score: s, win: !!o.win, before: was, secs: K.t, stats: K.stats ? K.stats() : {}, ups: K.took }); }
 };
 function tick(dt) {
-  K.rt += dt;
+  K.rt += dt; if (K.pad && K.pad.aim && G && G.at) { const p = G.at(); m.x = p[0] + K.pad.ax * 260; m.y = p[1] + K.pad.ay * 260; m.moved = K.rt; }
   if (K.state === 'play') {
     if (hit.esc) { K.state = 'pause'; hit.esc = false; } else {
       if (stopT > 0) { stopT -= dt; } else {
-        let d = dt * opt.speed; if (slowT > 0) { slowT -= dt; d *= slow; }
+        let d = dt * opt.speed * (G.turns ? 1 : 1 + K.hard * .08); if (slowT > 0) { slowT -= dt; d *= slow; }
         K.dt = d; K.t += d; if (BOT && G.bot) G.bot(d); G.update(d); juice(d);
       }
     }
-  } else if (K.state === 'over') { overT += dt; juice(dt); if (G.after) G.after(dt); if (BOT && overT > (TEST ? .1 : 1.6)) begin(); }
+  } else if (K.state === 'choose') choosing(dt); else if (K.state === 'over') { overT += dt; juice(dt); if (G.after) G.after(dt); if (BOT && !K.stay && overT > (TEST ? .1 : 1.6)) begin(); }
   trauma = Math.max(0, trauma - dt * 1.9);
 }
 function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   if (K.state === 'load') { K.txt('unpacking drawings', W / 2, H / 2, 30, { body: true }); return; }
-  if (K.state === 'title') { title(); return; }
+  if (K.state === 'title') { if (HOST) { titleT += 1 / 60; g.save(); G.title(titleT); g.restore(); } else title(); return; }
   g.save(); const s = trauma * trauma * 26 * opt.shake; if (s > .2 && K.state !== 'pause') { g.translate(R(-s, s), R(-s, s)); g.rotate(R(-s, s) * .0009); }
   G.draw(); g.restore();
-  if (K.touch && K.state === 'play') {
+  if (K.touch && !K.pad && K.state === 'play') {
     if (stick) { g.globalAlpha = .4; K.circ(stick.x, stick.y, 60, { w: 3 }); K.circ(stick.x + cl(stick.dx, -60, 60), stick.y + cl(stick.dy, -60, 60), 26, { fill: '#fff' }); g.globalAlpha = 1; }
     if (G.touchAct) { g.globalAlpha = .6; K.circ(1190, 620, 58, { fill: '#000' }); K.txt(G.touchAct, 1190, 622, 24, { max: 100 }); g.globalAlpha = 1; }
   }
-  if (K.state === 'pause') pause(); if (K.state === 'over') overScreen();
+  if (HOST) return; if (K.state === 'pause') pause(); if (K.state === 'over') overScreen(); if (K.state === 'choose') choiceScreen();
 }
+K.leave = () => { if (window.LEDGER) LEDGER.quit(); location.href = 'index.html#' + G.id; };
 function title() {
-  titleT += 1 / 60; g.save(); G.title(titleT); g.restore();
-  const y = 596, n = G.how.length, y0 = 566 - n * 40, L = g.createLinearGradient(0, 0, 760, 0); L.addColorStop(0, 'rgba(0,0,0,.8)'); L.addColorStop(.7, 'rgba(0,0,0,.6)'); L.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = L; g.fillRect(0, y0 - 74, 760, 250);
-  if (G.tag) K.txt(G.tag, 76, y0 - 44, 28, { al: 'left', body: true, out: '#000', ow: 8, max: 640 });
-  G.how.forEach((h, i) => { const yy = y0 + i * 40, w = K.txt(h[0], 76, yy, 24, { al: 'left', c: G.hot, body: true, out: '#000', ow: 8 }); K.txt(h[1], 76 + w + 14, yy, 23, { al: 'left', body: true, out: '#000', ow: 8, max: 570 - w }); });
-  if (best) K.txt('best ' + best, 420, y + 40, 28, { al: 'left', out: '#000', c: '#fff' });
-  if (K.btn('go', 'play', 206, y + 38, 260, 84, { a: -.03, on: Math.sin(titleT * 4) > 0, size: 50 }) || hit.act || hit.ok) begin();
-  if (K.btn('back', 'arcade', W - 110, 44, 170, 50, { a: .02 }) || hit.esc) location.href = 'index.html#' + G.id;
+  titleT += 1 / 60; g.save(); G.title(titleT); g.restore(); const n = G.how.length, top = 548 - n * 42, e = 1 - K.back(titleT * 2.4), lv = open(), md = medal(best), gl = goals();
+  g.save(); g.translate(-760 * e, 0); K.plate(40, top, 650, n * 42 + 34, { tab: G.tag || 'How to play', seed: 9 });
+  G.how.forEach((h, i) => { const y = top + 48 + i * 42, w = K.cap(h[0], 66, y); K.txt(h[1], 66 + w + 15, y, 21, { al: 'left', body: true, max: 590 - w }); }); g.restore();
+  g.save(); g.translate(0, 200 * (1 - K.back(titleT * 2.4 - .25)));
+  if (K.btn('go', 'play', 168, 650, 256, 88, { a: -.025, on: Math.sin(titleT * 4) > -.3, size: 54, icon: 'play' }) || hit.act || hit.ok) begin();
+  for (let i = 0; i < 4; i++) if (K.btn('h' + i, LEVEL[i], 378 + i * 126, 654, 116, 54, { a: (i % 2 - .5) * .024, on: K.hard === i, lock: i > lv, icon: i > lv ? 'lock' : 0, size: 27 })) setHard(i);
+  if (gl.length) { const px = 872; K.plate(px - 8, 606, 408, 92, { seed: 12, cut: 20 }); for (let i = 1; i <= 3; i++) K.medal(px + 42 + (i - 1) * 60, 668, 23, i, md >= i); K.txt(best ? 'best ' + best + (G.unit || '') : 'bronze at ' + gl[0] + (G.unit || ''), px + 208, 640, 28, { al: 'left', font: HEAD, max: 172 }); if (md < 3) K.slashes(px + 206, 660, 160, 17, best / gl[md]); else K.txt('every medal', px + 208, 670, 22, { al: 'left', font: HEAD, c: G.hot }); }
+  g.restore(); if (K.btn('back', 'arcade', W - 106, 46, 166, 52, { a: .02, icon: 'back' }) || hit.esc) K.leave();
 }
+function held(x, y) { const l = Object.keys(K.up); l.forEach((id, i) => { const u = G.up[id], q = x + (i - (l.length - 1) / 2) * 62; K.circ(q, y, 26, { fill: '#000', c: G.hot, w: 3, seed: i }); const [, w, h] = SPR[u.s] || [1, 1, 1]; K.spr(u.s, q, y, Math.min(36, 36 * h / w), { f: 0 }); if (K.up[id] > 1) K.txt(K.up[id], q + 20, y + 18, 22, { font: HEAD, out: '#000' }); }); return l.length; }
 function pause() {
-  K.shade(.8); K.txt('paused', 470, 130, 84, { a: -.04 });
-  slider('music', 'music', 230, 0, 1); slider('sound', 'sounds', 284, 0, 1); slider('shake', 'screen shake', 338, 0, 1.5); slider('speed', 'game speed', 392, .6, 1.4);
-  K.txt(opt.speed.toFixed(2) + 'x', 930, 392, 24, { al: 'left', body: true });
-  if (K.btn('r', 'keep going', 500, 500, 300, 76, { a: -.02, on: 1 }) || hit.esc || hit.act) K.state = 'play';
-  if (K.btn('s', 'start over', 790, 520, 220, 58, { a: .02 })) begin();
-  if (K.btn('q', 'arcade', 1000, 500, 150, 58, { a: -.015 })) location.href = 'index.html#' + G.id;
+  K.shade(.72); K.plate(310, 128, 660, 352, { tab: 'paused', al: 'mid', seed: 4 }); slider('music', 'music', 200, 0, 1); slider('sound', 'sounds', 256, 0, 1); slider('shake', 'screen shake', 312, 0, 1.5); slider('speed', 'game speed', 368, .6, 1.4);
+  if (!held(640, 434)) K.txt('esc to carry on', 640, 434, 23, { body: true, c: '#b9b9bd' });
+  if (K.btn('r', 'carry on', 494, 556, 290, 80, { a: -.02, on: 1, icon: 'play', size: 42 }) || hit.esc || hit.act) K.state = 'play';
+  if (K.btn('s', 'start over', 768, 560, 208, 60, { a: .02, icon: 'again' })) begin();
+  if (K.btn('q', 'arcade', 974, 556, 160, 60, { a: -.015, icon: 'back' })) K.leave();
 }
 function overScreen() {
-  const u = K.back((overT - .45) * 3); if (overT < .45) return; K.shade(Math.min(.82, (overT - .45) * 3));
-  g.save(); g.translate(0, (1 - u) * -260);
-  K.txt(over.title || (over.win ? 'you did it' : 'dead'), 640, 176, 96, { a: -.03, c: over.win ? G.hot : '#fff', max: 1100, out: '#000' });
-  K.wrap(over.line || '', 640, 278, 29, 860); g.restore();
-  const sc = Math.floor(K.score); K.txt((G.unit ? '' : 'score ') + Math.floor(sc * Math.min(1, (overT - .45) * 1.6)) + (G.unit || ''), 640, 400, 66, { c: G.hot });
-  K.txt(over.best ? 'your best yet' : 'best ' + best + (G.unit || ''), 640, 452, 26, { body: true });
-  if (over.tip) K.wrap('Tip: ' + over.tip, 640, 505, 25, 860, { c: '#cfcfcf' });
-  if (overT > .7) {
-    if (K.btn('a', 'again', 560, 622, 250, 80, { a: -.02, on: 1, size: 44 }) || hit.act || hit.retry || hit.ok) begin();
-    if (K.btn('q', 'arcade', 800, 626, 170, 62, { a: .02 }) || hit.esc) location.href = 'index.html#' + G.id;
+  if (overT < .45) return; const t = overT - .45, u = K.back(t * 3), sc = Math.floor(K.score), un = G.unit || '', gl = goals(), md = over.medal; K.shade(Math.min(.78, t * 3));
+  g.save(); g.translate(0, (1 - u) * 620); K.plate(170, 156, 940, 388, { seed: 6 }); const h = K.wrap(over.line || '', 232, 246, 27, 460, { al: 'left' });
+  K.txt(un ? 'you got' : 'score', 232, 262 + h, 27, { al: 'left', font: HEAD, c: '#b9b9bd' }); K.txt(Math.floor(sc * Math.min(1, t * 1.6)) + un, 232, 312 + h, 76, { al: 'left', font: HEAD, c: G.hot }); K.txt(over.best ? 'your best yet' : 'best ' + best + un, 232, 364 + h, 24, { al: 'left', font: HEAD });
+  if (gl.length) {
+    for (let i = 1; i <= 3; i++) { const x = 790 + (i - 1) * 112, on = md >= i && t > .5 + i * .22, s = on ? K.back((t - .5 - i * .22) * 3.4) : 1; g.save(); g.translate(x, 306); g.scale(s, s); K.medal(0, 0, 43, i, on); g.restore(); K.txt(gl[i - 1] + un, x, 372, 25, { font: HEAD, c: on ? '#fff' : '#8d8d93' }); }
+    const q = md < 3 ? Math.min(1, sc / gl[md]) : 1; K.slashes(744, 404, 236, 26, q * Math.min(1, t * 1.3)); K.txt(md < 3 ? Math.floor(q * 100) + '%' : 'all', 996, 418, 30, { al: 'left', font: HEAD, c: G.hot });
+  }
+  if (over.got && over.got.n) { const a = K.back((t - .9) * 3), q = over.got; if (t > .9) { g.save(); g.translate(902, 214); g.rotate(-.03); g.scale(a, a); K.ticket(-128, 0, 118, 62, q.n); K.txt(q.stickers.length ? 'sticker: ' + LEDGER.STICKERS[q.stickers[0]][1] : q.why[Math.floor(t / 1.6) % q.why.length][1], -56, 1, 27, { al: 'left', font: HEAD, max: 240, c: q.stickers.length ? G.hot : '#fff' }); g.restore(); } }
+  if (over.opened) K.txt('You opened ' + over.opened, 902, 462, 32, { font: HEAD, c: G.hot, s: 1 + .03 * Math.sin(K.rt * 6) }); else held(902, 468);
+  if (over.tip) { K.line([[232, 496], [700, 494]], { c: '#4a4a50', w: 3, seed: 2, j: 1 }); K.txt(over.tip[0].toUpperCase() + over.tip.slice(1), 232, 519, 20, { al: 'left', body: true, c: '#d5d5d8', max: 800 }); } g.restore();
+  g.save(); g.translate(0, (1 - u) * -300); K.txt(over.title || (over.win ? 'you did it' : 'dead'), 640, 128, 100, { a: -.03, font: K.font, c: over.win ? G.hot : '#fff', max: 1100, out: '#000', ow: 26 }); g.restore();
+  if (t > .25) {
+    if (K.btn('a', 'again', 540, 628, 270, 86, { a: -.02, on: 1, size: 48, icon: 'again' }) || hit.act || hit.retry || hit.ok) begin();
+    if (K.btn('q', 'arcade', 796, 632, 184, 64, { a: .02, icon: 'back' }) || hit.esc) K.leave();
   }
 }
 function endInput() { for (const k in hit) hit[k] = false; m.hit = m.up = m.rhit = false; }
-if (TEST) {   // stepped by hand from a test or a recorder
-  K.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { tick(dt); endInput(); } draw(); };
+// ---------- for the Godot app ----------
+// K.ui() says what its menus should show, K.cmd() is what its buttons press.
+K.ui = () => ({
+  state: K.state, score: Math.floor(K.score), best, unit: G ? G.unit || '' : '', hard: K.hard, open: G ? open() : 0, touch: K.touch, stick: !!(G && G.stick), act: G && G.touchAct || '',
+  game: G && { id: G.id, name: G.name, tag: G.tag || '', how: G.how, hot: G.hot, font: K.font }, bestMedal: G ? medal(best) : 0,
+  over: over && { win: !!over.win, title: over.title || (over.win ? 'you did it' : 'dead'), line: over.line || '', tip: over.tip || '', best: !!over.best, medal: over.medal, next: over.next || 0, got: over.got || null, opened: over.opened || '' },
+  choice: choice && { head: choice.head, cards: choice.left.map(k => ({ n: choice.list[k].n, d: choice.list[k].d, s: choice.list[k].s || '', have: K.up[k] || 0 })) }, opt
+});
+K.cmd = (c, a, b) => {
+  if (c === 'begin') begin(); else if (c === 'resume') K.state = 'play'; else if (c === 'pause' && K.state === 'play') K.state = 'pause'; else if (c === 'take') { if (choice) choice.t = 1; K.take(a); }
+  else if (c === 'hard') setHard(a); else if (c === 'opt') { opt[a] = b; store.set('opt', opt); if (music) music.volume = opt.music * .6; }
+};
+if (TEST || HOST) {   // stepped by hand from a test, a recorder or Godot
+  K.step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { tick(dt); if (i < n - 1 || TEST) endInput(); } draw(); endInput(); m.ui = false; };
   K.redraw = draw;
 } else {
   let last = performance.now(), acc = 0; const loop = now => {
@@ -295,6 +394,6 @@ if (TEST) {   // stepped by hand from a test or a recorder
     if (did) { draw(); endInput(); m.ui = false; }
   }; requestAnimationFrame(loop);
 }
-function fit() { const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; const d = Math.min(2, (window.devicePixelRatio || 1) * s); cv.style.imageRendering = 'auto'; }
+function fit() { if (HOST) return; const s = Math.min(innerWidth / W, innerHeight / H); cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px'; const d = Math.min(2, (window.devicePixelRatio || 1) * s); cv.style.imageRendering = 'auto'; }
 addEventListener('resize', fit); fit();
 })();

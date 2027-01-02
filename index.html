@@ -115,7 +115,7 @@ function tile(o,sec){const b=el('button','a'+(o.w/o.h>2.1&&o.w>150?' wide':'')+(
 function section(id,name,n,src,shots,groups,note){const s=el('section');s.id=id;s.setAttribute('aria-label',name);const top=el('div','top'),nm=el('div','name'),h=el('h2');
  if(LOGO[id]){const i=el('img');i.alt=name;i.src=LOGO[id];i.onerror=()=>{h.textContent=name};h.append(i)}else h.textContent=name;
  const fr=el('p','from');fr.append(el('b','',`${n} drawings`),document.createTextNode(note||src));nm.append(h,fr);top.append(nm);
- if(GIF[id])shots=['arcade/gifs/og_'+GIF[id]+'.gif',...shots];
+ if(GIF[id])shots=['arcade/gifs/og_'+GIF[id]+'.webp',...shots];
  if(shots.length){const g=el('div','shots'+(['',' one',' two',' three'][shots.length]||''));shots.forEach((x,i)=>{const b=el('button');b.type='button';const m=el('img');m.src=x;m.loading='lazy';m.alt=`${name} gameplay ${i+1}`;b.append(m);
   b.onclick=()=>show(x,name,id=='cute'?'Captured 31 December 2026. The game places these characters off screen, so they were moved into view for this picture.':'Gameplay, captured 31 December 2026','C:/Users/hmmm/love2d-art/'+x,'C:/Users/hmmm/love2d-art/'+x,'#000');g.append(b)});top.append(g)}
  else if(id=='courserep')top.append(el('p','none','No gameplay picture yet. This game’s own notes say never to launch it.'));

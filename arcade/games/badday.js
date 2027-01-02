@@ -1,5 +1,5 @@
 // Bad Day: a Cards of Loop duel. Your day against theirs. Food and kindness keep you going, kicks and mockery wear them down.
-// Three people to get through, each thinking further ahead than the last.
+// Four people to get through, each thinking further ahead than the last.
 (() => {
 const { W, H, g, R, RI, pick, spr, txt } = K;
 const SK = +(new URLSearchParams(location.search).get('skill') ?? 1);
@@ -15,10 +15,17 @@ const CARD = {   // cost, what it says, what it does (me, them)
 const FOES = [
   { n: 'The Jester', s: 'the_jester', look: 1, wob: 1.5, deck: 'mock mock scorn kick kick greet apple pear banana tea coffee soda sandals flipflops talk pet run videogames fight pie' },
   { n: 'The Knight', s: 'the_knight', look: 2, wob: .5, deck: 'kick kick kick fight boot sneakers hoodie vest help pie pancakes coffee tea soda water mock mock scorn violence greet' },
+  { n: 'The Rogue', s: 'the_rogue', look: 2, wob: .2, deck: 'kick kick mock mock scorn scorn scorn fight run run run loop talk coffee soda tea water banana apple pear sneakers sneakers videogames videogames' },
   { n: 'The Elder', s: 'the_elder', look: 3, wob: 0, deck: 'scorn scorn mock kick fight violence ignore run pet talk talk loop help sandwich pancakes milkshake coffee tea videogames sweater' }
 ];
 const MINE = 'kick kick mock mock fight scorn greet help apple pie sandwich coffee tea soda hoodie boot tshirt talk run loop pet violence';
-let hour = 0, me, them, foe, turn, phase, pt, msg, hov, tries, bt, log, anim;
+const pack = (n, d, s, add, cut) => ({ n, d, s: 'card_' + s, now() { let L = mineDeck.split(' '); for (const c of (cut || '').split(' ')) { const i = L.indexOf(c); if (i >= 0) L.splice(i, 1); } mineDeck = L.concat(add ? add.split(' ') : []).join(' '); } });
+const UP = {
+  brawl: pack('Short fuse', 'Two violence and a coffee go in your day.', 'violence', 'violence violence coffee'), boots: pack('New boots', 'Two boots and two kicks go in. Kicks do more in boots.', 'boot', 'boot sneakers kick kick'), drinks: pack('Full fridge', 'Coffee, soda, tea and water go in. More energy, more cards.', 'soda', 'coffee soda tea water'),
+  lunch: pack('Packed lunch', 'Two sandwiches and pancakes go in.', 'sandwich', 'sandwich sandwich pancakes'), echo: pack('Groundhog', 'Two loops and a fight go in. Loop plays your last card again.', 'loop', 'loop loop fight'), zen: pack('Thick skin', 'Two ignores and a hoodie go in.', 'ignore', 'ignore ignore hoodie'),
+  tidy: pack('Tidy up', 'An apple, a greet, a pet and a T-shirt leave your day, so the good cards come round sooner.', 'run', '', 'apple greet pet tshirt'), mood: { n: 'Slept well', d: 'You start every day with five more mood.', s: 'j_heart', max: 2 }
+};
+let mineDeck, hour = 0, me, them, foe, turn, phase, pt, msg, hov, tries, bt, log, anim;
 function hit(a, b, n) { n = Math.max(0, n - a.soft); a.soft = 0; if (b.ignore) { b.ignore = 0; n = 0; } if (b.half) { b.half = 0; n = Math.ceil(n / 2); } const blk = Math.min(b.arm, n); b.arm -= blk; n -= blk; b.mood -= n; b.hurt = n; }
 function heal(a, n) { a.mood = Math.min(a.max, a.mood + n); }
 function draw(a, n) { for (let i = 0; i < n; i++) { if (!a.deck.length) { a.deck = K.shuffle(a.used); a.used = []; } if (a.deck.length && a.hand.length < 8) a.hand.push(a.deck.pop()); } }
@@ -34,18 +41,18 @@ function plan(a, b, depth) {
   return best;
 }
 function think(a, b, look, wob) { const r = plan(a, b, look + 1); if (!r.seq.length) return null; if (wob && R() < wob * .3) { const ok = a.hand.filter(k => CARD[k][0] <= a.en); return ok.length ? pick(ok) : null; } return r.seq[0]; }
-function setup() { me = side(MINE, 24); them = side(FOES[foe].deck, 18 + foe * 2); draw(me, 4); draw(them, 5); hour = 0; turn = 'me'; begin(me); phase = 'play'; pt = 0; msg = { s: FOES[foe].n + ' is having a day too', t: 0 }; }
+function setup() { me = side(mineDeck, 24 + K.has('mood') * 5); them = side(FOES[foe].deck, 19 + foe * 3 + K.hard * 4); draw(me, 4); draw(them, 5); hour = 0; turn = 'me'; begin(me); phase = 'play'; pt = 0; msg = { s: FOES[foe].n + ' is having a day too', t: 0 }; }
 function endTurn() { if (phase !== 'play' || turn !== 'me') return; turn = 'them'; begin(them); pt = 0; K.snd('click', .6); check(); }
 function check() { if (them.mood <= 0 && me.mood <= 0) { if (them.mood < me.mood) them.mood = 0, me.mood = 1; else me.mood = 0; } if (them.mood <= 0) { phase = 'won'; pt = 0; K.snd('yeah', .8); K.score += 500 * (foe + 1) + me.mood * 20; } else if (me.mood <= 0) { phase = 'lost'; pt = 0; K.snd('l_ugh', .8); } }
 function cardAt(k, x, y, h, o = {}) { g.save(); g.translate(x, y); g.rotate(o.a || 0); g.scale(o.s || 1, o.s || 1); spr('card_' + k, 0, 0, h, { al: o.al }); const c = CARD[k][0]; K.circ(-h * .27, -h * .4, h * .1, { fill: '#ff4d6d', c: '#fff', w: 3, still: true }); txt(c + '', -h * .27, -h * .4, h * .12, { c: '#000' }); g.restore(); }
 K.game({
-  id: 'badday', tag: 'Their day against yours.', name: 'Bad Day', font: 'Sketch', hot: '#ff4d6d', music: 'm_loop',
-  sprites: ['board', 'little_kid', 'the_jester', 'the_knight', 'the_elder', 'j_heart', ...Object.keys(CARD).map(k => 'card_' + k)],
+  id: 'badday', up: UP, turns: true, tag: 'Their day against yours.', name: 'Bad Day', font: 'Sketch', hot: '#ff4d6d', music: 'm_loop',
+  sprites: ['board', 'little_kid', 'the_jester', 'the_knight', 'the_rogue', 'the_elder', 'j_heart', ...Object.keys(CARD).map(k => 'card_' + k)],
   how: [['click', 'a card to play it. The red number is what it costs'], ['3 energy', 'a turn. Drinks give more'], ['space', 'ends your turn. After lunch everyone gets tired'], ['wear', 'clothes for armour, eat to feel better, be rude to win']],
-  start() { foe = 0; tries = 2; bt = 0; setup(); K.stats = () => ({ foe: foe + 1, me: me.mood, them: them.mood, tries }); },
+  start() { foe = 0; tries = 2; bt = 0; mineDeck = MINE; setup(); K.stats = () => ({ foe: foe + 1, me: me.mood, them: them.mood, tries }); },
   update(dt) {
     pt += dt; if (msg) msg.t += dt; for (const s of [me, them]) if (s.show) { s.show.t += dt; if (s.show.t > 1) s.show = null; }
-    if (phase === 'won' && pt > 1.6) { foe++; if (foe >= FOES.length) { K.score += tries * 400; return K.over({ win: true, title: 'Good day, actually', line: 'You got through the Jester, the Knight and the Elder with your mood in one piece.' }); } setup(); return; }
+    if (phase === 'won' && pt > 1.6) { foe++; if (foe >= FOES.length) { K.score += tries * 400; return K.over({ win: true, title: 'Good day, actually', line: 'You got through the Jester, the Knight, the Rogue and the Elder with your mood in one piece.' }); } K.offer('Tomorrow will be different. Take one thing', setup); return; }
     if (phase === 'lost' && pt > 1.6) { if (tries > 0) { tries--; setup(); msg = { s: 'Start the day again. ' + tries + ' more after this', t: 0 }; return; } return K.over({ title: 'Bad day', line: FOES[foe].n + ' ruined it.', tip: 'wear something before the big hits come. Armour soaks kicks, and a pet makes the next hit smaller.' }); }
     if (phase !== 'play') return;
     if (turn === 'them') { if (pt > .7) { pt = 0; const F = FOES[foe], k = think(them, me, F.look, F.wob); if (k) { play(them, me, them.hand.indexOf(k)); check(); } else { turn = 'me'; begin(me); check(); } } return; }
@@ -54,7 +61,7 @@ K.game({
   },
   draw() {
     spr('board', 640, 360, 1280, { al: .3 }); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, H);
-    const F = FOES[Math.min(foe, 2)];
+    const F = FOES[Math.min(foe, 3)];
     spr('little_kid', 300, 400, 180, { ay: 1, fps: 0, f: 0 }); spr(F.s, 980, 400, 190, { ay: 1, fx: true, f: 0 });
     for (const [s, x, n] of [[me, 300, 'you'], [them, 980, F.n]]) { txt(n, x, 90, 28, { c: '#ff4d6d', out: '#000' }); K.box(x - 110, 112, 220, 22, { c: '#fff', w: 3, fill: '#000', still: true }); g.fillStyle = '#ff4d6d'; g.fillRect(x - 107, 115, 214 * Math.max(0, s.mood) / s.max, 16); txt(Math.max(0, s.mood) + ' mood', x, 150, 20, { body: true }); if (s.arm) txt(s.arm + ' armour', x, 176, 18, { body: true, c: '#8fdcff' }); const st = [s.ignore && 'ignoring', s.half && 'ready to run', s.soft && 'calmed ' + s.soft, s.tired && 'tired'].filter(q => q).join(', '); if (st) txt(st, x, 200, 16, { body: true, c: '#ffd23c' }); if (s.show) cardAt(s.show.k, x + (x < 640 ? 190 : -190), 250, 170, { s: K.back(s.show.t * 4), a: x < 640 ? .08 : -.08 }); }
     for (let i = 0; i < them.hand.length; i++) { g.save(); g.translate(880 + i * 26, 40); g.rotate(.1); g.fillStyle = '#000'; g.fillRect(-16, -24, 32, 48); K.box(-16, -24, 32, 48, { w: 2, still: true }); g.restore(); }

@@ -12,7 +12,11 @@ const B = {   // hp, height, radius, speed when you drive, seconds before it bur
   mecha: { hp: 14, h: 190, r: 78, sp: 170, T: 11, cd: .3, n: 'Mecha', d: 'rockets. Many rockets' },
   soulurous: { hp: 70, h: 270, r: 88, sp: 300, T: 9, cd: .22, n: 'The Warden', d: 'everything' }
 };
-let P, es, bl, eggs, beams, t0, chain, chT, kills, spawnT, dead, bossOut, boss, won, hint, best, told, ghost;
+const UP = {
+  slow: { n: 'Slow burn', d: 'Every body lasts two seconds longer.', s: 'clock', max: 2 }, bang: { n: 'Big exit', d: 'Bodies blow up much bigger when you jump out.', s: 'i_bomb_on', max: 2 }, far: { n: 'Long leap', d: 'You leap a third further.', s: 'fansoul' },
+  life: { n: 'Spare fire', d: 'One more soul, and room for it.', s: 'soul', max: 2, now() { top++; P.hp++; } }, quick: { n: 'Quick hands', d: 'Every body attacks a quarter faster.', s: 'up_pewpew' }, crash: { n: 'Hard landing', d: 'Taking a body hurts everyone around it.', s: 'fx_pow' }, calm: { n: 'Cold blood', d: 'Getting hit burns half as much time.', s: 'up_strongMind' }
+};
+let top, picks, P, es, bl, eggs, beams, t0, chain, chT, kills, spawnT, dead, bossOut, boss, won, hint, best, told, ghost;
 function shot(o) { bl.push(Object.assign({ r: 11, l: 4, mine: false, d: 1 }, o)); }
 function spawn(k, x, y) { if (x === undefined) { for (let i = 0; i < 20; i++) { x = R(A.x + 60, A.x + A.w - 60); y = R(A.y + 60, A.y + A.h - 60); if (Math.hypot(x - P.x, y - P.y) > 280) break; } } const e = { k, x, y, hp: B[k].hp, max: B[k].hp, vx: 0, vy: 0, t: R(1.2, 2.6), ph: R(6), born: K.t, hurt: 0, mode: '', side: R() < .5 ? 1 : -1 }; es.push(e); return e; }
 function fresh() { const m = kills, L = ['dino', 'dino', 'knight']; if (m > 3) L.push('teaprincess', 'toaster'); if (m > 9) L.push('eye', 'horse', 'knight'); if (m > 16 && !es.some(e => e.k === 'mecha') && P.b !== 'mecha' && R() < .22) return 'mecha'; return pick(L); }
@@ -24,16 +28,16 @@ function hit(e, d, x, y) {
 function die(e) { e.gone = true; kills++; chT = 3.2; const s = 10 * Math.max(1, chain) * (e.k === 'mecha' ? 5 : 1); K.score += s; K.pop('+' + s, e.x, e.y - 50, chain > 4 ? '#ffe23c' : '#fff', 24 + Math.min(20, chain * 2)); K.boom(e.x, e.y, B[e.k].r * 1.7); K.stop(.045); }
 function hurt(x, y, n = 1) {
   if (P.inv > 0 || dead || won) return; const a = Math.atan2(P.y - y, P.x - x); P.kx = Math.cos(a) * 420; P.ky = Math.sin(a) * 420; K.shake(.45); K.snd('pain', .7); K.burst(P.x, P.y, 12, ['#ff3b2a', '#fff'], { v: 420 });
-  if (P.b) { P.T -= 2 * n; P.inv = .5; K.pop('ow', P.x, P.y - 70, '#ff6a55', 30); } else { P.hp--; P.inv = 1.4; K.stop(.1); chain = 0; if (P.hp <= 0) { dead = 1; K.slow(.3, 1); } }
+  if (P.b) { P.T -= (K.has('calm') ? 1 : 2) * n; P.inv = .5; K.pop('ow', P.x, P.y - 70, '#ff6a55', 30); } else { P.hp--; P.inv = 1.4; K.stop(.1); chain = 0; if (P.hp <= 0) { dead = 1; K.slow(.3, 1); } }
 }
 function enter(e) {
-  e.gone = true; P.b = e.k; P.T = P.max = B[e.k].T; P.x = e.x; P.y = e.y; P.leap = 0; P.cd = .12; P.inv = .7; chain++; chT = 3.2; best = Math.max(best, chain); K.score += 5 * chain; K.stop(.09); K.ring(P.x, P.y, 150, '#4ff0ff', .4, 12); K.burst(P.x, P.y, 20, ['#4ff0ff', '#fff'], { v: 500 }); K.snd('portal', .5, 1.7); K.shake(.3); ghost = [];
+  e.gone = true; P.b = e.k; P.T = P.max = B[e.k].T + K.has('slow') * 2; if (K.has('crash')) { const x = e.x, y = e.y; K.ring(x, y, 190, '#ffe23c', .35, 9); for (const o of es) if (!o.gone && o !== e && o !== boss && Math.hypot(o.x - x, o.y - y) < 190) hit(o, 2, o.x, o.y); } P.x = e.x; P.y = e.y; P.leap = 0; P.cd = .12; P.inv = .7; chain++; chT = 3.2; best = Math.max(best, chain); K.score += 5 * chain; K.stop(.09); K.ring(P.x, P.y, 150, '#4ff0ff', .4, 12); K.burst(P.x, P.y, 20, ['#4ff0ff', '#fff'], { v: 500 }); K.snd('portal', .5, 1.7); K.shake(.3); ghost = [];
   if (!told[e.k]) { told[e.k] = 1; hint = { s: B[e.k].n + ': ' + B[e.k].d, t: 0 }; } K.pop(chain > 1 ? 'x' + chain : B[e.k].n, P.x, P.y - 90, '#4ff0ff', 34 + Math.min(30, chain * 3)); if (e === boss) { boss = null; won = .001; P.T = P.max = 99; hint = { s: 'You are the warden now. Leave.', t: 0 }; es.forEach(o => { if (o !== e) o.flee = 1; }); K.snd('laugh', .9); }
 }
-function leave(forced) { if (!P.b || won) return; const k = P.b, r = 125 + B[k].r; P.b = null; K.boom(P.x, P.y, r * .8); for (const e of es) if (!e.gone && Math.hypot(e.x - P.x, e.y - P.y) < r + B[e.k].r * .5) hit(e, k === 'mecha' ? 10 : 3, e.x, e.y); for (const b of bl) if (!b.mine && Math.hypot(b.x - P.x, b.y - P.y) < r) b.l = 0; P.inv = .5; P.lc = 0; jump(); if (forced) K.pop('burned out', P.x, P.y - 60, '#ff8a1e', 28); }
-function jump() { if (P.leap > 0 || P.lc > 0) return; const a = K.ang(P, K.m); P.leap = .3; P.la = a; P.lc = .42; K.snd('swish', .6); K.burst(P.x, P.y, 8, '#4ff0ff', { a: a + 3.14, spread: .5, v: 300 }); }
+function leave(forced) { if (!P.b || won) return; const k = P.b, r = (125 + B[k].r) * (1 + K.has('bang') * .35); P.b = null; K.boom(P.x, P.y, r * .8); for (const e of es) if (!e.gone && Math.hypot(e.x - P.x, e.y - P.y) < r + B[e.k].r * .5) hit(e, k === 'mecha' ? 10 : 3, e.x, e.y); for (const b of bl) if (!b.mine && Math.hypot(b.x - P.x, b.y - P.y) < r) b.l = 0; P.inv = .5; P.lc = 0; jump(); if (forced) K.pop('burned out', P.x, P.y - 60, '#ff8a1e', 28); }
+function jump() { if (P.leap > 0 || P.lc > 0) return; const a = K.ang(P, K.m); P.leap = K.has('far') ? .4 : .3; P.la = a; P.lc = .42; K.snd('swish', .6); K.burst(P.x, P.y, 8, '#4ff0ff', { a: a + 3.14, spread: .5, v: 300 }); }
 function attack() {
-  const a = K.ang(P, K.m), cx = Math.cos(a), cy = Math.sin(a), b = B[P.b]; P.cd = b.cd; P.kick = 1; const k = P.b;
+  const a = K.ang(P, K.m), cx = Math.cos(a), cy = Math.sin(a), b = B[P.b]; P.cd = b.cd * (K.has('quick') ? .75 : 1); P.kick = 1; const k = P.b;
   if (k === 'dino') { eggs.push({ x: P.x, y: P.y, tx: P.x + cx * Math.min(330, K.dist(P, K.m)), ty: P.y + cy * Math.min(330, K.dist(P, K.m)), t: 0, fly: .32, f: .5 }); K.snd('boing', .5, 1.4); }
   else if (k === 'knight') { P.ch = .26; P.ca = a; P.inv = Math.max(P.inv, .3); P.hitL = []; K.snd('swish', .8); }
   else if (k === 'teaprincess') { for (let i = -1; i < 2; i++) shot({ x: P.x, y: P.y, vx: Math.cos(a + i * .35) * 520, vy: Math.sin(a + i * .35) * 520, mine: true, fish: 1, d: 1.6, r: 18, l: 2, home: 1 }); K.snd('swish2', .6); }
@@ -56,10 +60,11 @@ function fireAt(e, a, d) {
   else { e.n = (e.n || 0) + 1; e.t = 1.1; if (e.n % 3 === 0) { for (let i = 0; i < 20; i++) S(i / 20 * 6.283, 230); if (es.length < 6) { spawn(fresh()); spawn(fresh()); } } else if (e.n % 3 === 1) for (let i = -3; i < 4; i++) S(a + i * .15, 330); else { e.mode = 'dash'; e.t = .55; e.a = a; } K.snd('ghost', .6); }
 }
 K.game({
-  id: 'bodies', tag: 'You have no body. Everybody else does.', name: 'Borrowed Bodies', font: 'Dirty', hot: '#4ff0ff', music: 'm_body', stick: true, touchAct: 'leave',
+  id: 'bodies', up: UP, tag: 'You have no body. Everybody else does.', name: 'Borrowed Bodies', font: 'Dirty', hot: '#4ff0ff', music: 'm_body', stick: true, touchAct: 'leave',
+  at: () => [P.x, P.y],
   sprites: ['soul', 'fish', 'egg', 'eggcracked', 'lance', 'missile', 'sp_flame', 'sp_fire', ...Object.keys(B)],
   how: [['w a s d', 'move'], ['click', 'leap. Land in someone and they are yours'], ['in a body', 'click attacks. It is burning up'], ['space', 'jump out. The body explodes']],
-  start() { P = { x: 640, y: 380, hp: 3, inv: 1, b: null, T: 0, leap: 0, lc: 0, kx: 0, ky: 0, cd: 0, ch: 0, kick: 0 }; es = []; bl = []; eggs = []; beams = []; chain = 0; chT = 0; kills = 0; spawnT = 2; dead = 0; boss = null; bossOut = 0; won = 0; best = 0; told = {}; ghost = []; hint = { s: 'Leap into the dinosaur', t: 0 }; spawn('dino', 900, 380); spawn('knight', 330, 250); },
+  start() { P = { x: 640, y: 380, hp: 3, inv: 1, b: null, T: 0, leap: 0, lc: 0, kx: 0, ky: 0, cd: 0, ch: 0, kick: 0 }; es = []; bl = []; eggs = []; beams = []; chain = 0; chT = 0; kills = 0; spawnT = 2; dead = 0; top = 3; picks = 0; K.stats = () => ({ kills, hp: P.hp, best, up: K.took.join(' ') }); boss = null; bossOut = 0; won = 0; best = 0; told = {}; ghost = []; hint = { s: 'Leap into the dinosaur', t: 0 }; spawn('dino', 900, 380); spawn('knight', 330, 250); },
   update(dt) {
     if (hint) { hint.t += dt; if (hint.t > 3.2) hint = null; } if (dead) { dead -= dt; if (dead <= 0) K.over({ title: 'Put out', line: 'You went through ' + Object.keys(told).length + ' kinds of body and longest chain was ' + best + '.', tip: 'you are only fragile between bodies. Pick the next one before you jump.' }); return; }
     if (won) { won += dt; if (won > 7) { K.score += 500; K.over({ win: true, title: 'Out the front door', line: 'You walked out wearing the warden. The guard at the gate said good night, sir.' }); return; } }
@@ -68,6 +73,7 @@ K.game({
     else if (P.ch > 0) { P.ch -= dt; P.x += Math.cos(P.ca) * 1150 * dt; P.y += Math.sin(P.ca) * 1150 * dt; for (const e of es) if (!e.gone && !P.hitL.includes(e) && K.dist(e, P) < B[e.k].r + 52) { P.hitL.push(e); hit(e, 4.5, e.x, e.y); K.stop(.05); } }
     else { const s = P.b ? B[P.b].sp : 350; P.x += (v.x * s + P.kx) * dt; P.y += (v.y * s + P.ky) * dt; P.mov = Math.hypot(v.x, v.y) > .1; if (P.b ? K.m.down && P.cd <= 0 : K.m.hit) P.b ? attack() : jump(); if (P.b && (K.hit('act') || K.m.rhit)) leave(); else if (!P.b && K.hit('act')) jump(); }
     P.x = K.clamp(P.x, A.x + 26, A.x + A.w - 26); P.y = K.clamp(P.y, A.y + 30, A.y + A.h - 26); P.fx = K.m.x < P.x; if (P.b && !won) { P.T -= dt; if (P.T <= 0) leave(true); } for (const q of ghost) q.t -= dt; ghost = ghost.filter(q => q.t > 0);
+    if (picks < 3 && kills >= [12, 26, 40][picks] && !dead) { picks++; P.inv = Math.max(P.inv, 1); return K.offer(kills + ' down. Take one thing'); }
     spawnT -= dt; const cap = Math.min(13, 5 + kills / 4); if (spawnT <= 0 && es.length < cap && !won && !(boss && es.length > 4)) { spawn(fresh()); spawnT = Math.max(.4, 1.6 - kills * .03); } if (kills >= 50 && !bossOut) { bossOut = 1; boss = spawn('soulurous', 640, 200); hint = { s: 'The Warden. Hurt him, then get in', t: 0 }; K.snd('thunder', .8); K.shake(.7); }
     for (const e of es) { if (e.gone) continue; e.hurt -= dt; if (K.t - e.born > .6) ai(e, dt); if (!e.flee) { e.x = K.clamp(e.x, A.x + 40, A.x + A.w - 40); e.y = K.clamp(e.y, A.y + 50, A.y + A.h - 40); } if (won && !e.gone && K.dist(e, P) < 150) { die(e); } }
     for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) { const a = es[i], b = es[j], d = K.dist(a, b), m = B[a.k].r + B[b.k].r + 14; if (d < m && d > 1) { const p = (m - d) * dt * 4; a.x -= (b.x - a.x) / d * p; a.y -= (b.y - a.y) / d * p; b.x += (b.x - a.x) / d * p; b.y += (b.y - a.y) / d * p; } }
@@ -85,7 +91,7 @@ K.game({
     for (const b of bl) { const a = Math.atan2(b.vy, b.vx), c = b.mine ? '#4ff0ff' : '#ff3b2a'; if (b.fish) { spr('fish', b.x, b.y, 44, { a: K.t * 7 }); if (!b.mine) K.circ(b.x, b.y, 25, { c, w: 2.5 }); } else if (b.rocket) spr('missile', b.x, b.y, 40, { a, f: b.mine ? 0 : 1 }); else { g.fillStyle = '#000'; g.beginPath(); g.arc(b.x, b.y, b.r + 4, 0, 7); g.fill(); g.fillStyle = b.cof ? '#8a4a1e' : c; g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, 7); g.fill(); g.fillStyle = b.cof ? c : '#fff'; g.beginPath(); g.arc(b.x, b.y, b.r * .5, 0, 7); g.fill(); } }
     if (!P.b && !dead) { const a = K.ang(P, K.m); g.globalAlpha = .4; for (let i = 1; i < 7; i++) K.circ(P.x + Math.cos(a) * i * 68, P.y + Math.sin(a) * i * 68, 6 - i * .5, { fill: '#4ff0ff', c: null, still: true, n: 7 }); g.globalAlpha = 1; }
     K.drawFx();
-    for (let i = 0; i < 3; i++) spr('soul', 90 + i * 50, 40, 48, { mul: i < P.hp ? '#4ff0ff' : '#3a3a3a' }); txt(K.score + '', 1218, 44, 50, { al: 'right' }); if (!bossOut) { txt(Math.max(0, 50 - kills) + ' until the warden', 640, 42, 30, { c: '#bbb' }); } if (boss) { K.line([[330, 42], [950, 42]], { w: 6, c: '#444', seed: 2 }); K.line([[330, 42], [330 + 620 * Math.max(.01, boss.hp / boss.max), 42]], { w: 14, c: boss.weak ? '#4ff0ff' : '#ff3b2a', seed: 2, j: 5, step: 26 }); }
+    for (let i = 0; i < top; i++) spr('soul', 90 + i * 50, 40, 48, { mul: i < P.hp ? '#4ff0ff' : '#3a3a3a' }); txt(K.score + '', 1218, 44, 50, { al: 'right' }); if (!bossOut) { txt(Math.max(0, 50 - kills) + ' until the warden', 640, 42, 30, { c: '#bbb' }); } if (boss) { K.line([[330, 42], [950, 42]], { w: 6, c: '#444', seed: 2 }); K.line([[330, 42], [330 + 620 * Math.max(.01, boss.hp / boss.max), 42]], { w: 14, c: boss.weak ? '#4ff0ff' : '#ff3b2a', seed: 2, j: 5, step: 26 }); }
     if (chain > 1) { txt('x' + chain, 1160, 610, 70 + Math.min(40, chain * 4), { c: '#4ff0ff', out: '#000', a: -.06, alpha: P.b ? 1 : K.clamp(chT / 2, .3, 1) }); } if (hint) txt(hint.s, 640, 690, 38, { out: '#000', alpha: Math.min(1, (3.2 - hint.t) * 2), s: K.back(hint.t * 4) });
     if (won) { K.shade(Math.max(0, (won - 5.6) / 1.4)); }
   },

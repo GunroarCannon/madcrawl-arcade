@@ -5,7 +5,12 @@ const { W, H, g, R, RI, pick, spr, txt } = K;
 const SK = +(new URLSearchParams(location.search).get('skill') ?? 1);
 const c = [180, 80, 920, 620], HIT = 5, NEAR = 30;
 const PH = [{ need: 3, c: '#ff8a1e', say: 'It is only looking' }, { need: 4, c: '#ff3b2a', say: 'Now it is angry' }, { need: 5, c: '#c07bff', say: 'It will not blink again' }];
-let P, E, bl, souls, meter, ph, cracks, hearts, phase, pt, msg, grazes, bursts, t0, wait, camp, later;
+const UP = {
+  feel: { n: 'Long whiskers', d: 'Bullets count as close from further away.', s: 'fansoul', max: 2 }, greedy: { n: 'Greedy', d: 'The ring fills a quarter faster.', s: 'energy', max: 2 },
+  calm: { n: 'Deep breath', d: 'After a hit you are safe for twice as long.', s: 'halo' }, heart: { n: 'Spare hearts', d: 'Two hearts back.', s: 'j_heart', max: 2, now() { hearts = Math.min(7, hearts + 2); } },
+  echo: { n: 'Echo', d: 'Letting go leaves the ring a third full.', s: 'orb' }, dare: { n: 'Dare', d: 'Every third let-go counts twice. Needs steady nerves.', s: 'eye' }, small: { n: 'Small heart', d: 'The dot that can be hit gets smaller.', s: 'soul' }
+}, near = () => NEAR + K.has('feel') * 9, dot = () => HIT - K.has('small') * 2;
+let total, P, E, bl, souls, meter, ph, cracks, hearts, phase, pt, msg, grazes, bursts, t0, wait, camp, later;
 function shot(x, y, a, v, o = {}) { if (bl.length < 520) bl.push(Object.assign({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 9, gr: 0 }, o)); }
 function lead(v) { const d = Math.hypot(P.x - E.x, P.y - E.y), t = d / v * .7; return Math.atan2(P.y + P.vy * t - E.y, P.x + P.vx * t - E.x); }
 const later0 = (t, f) => later.push({ t, f });
@@ -30,19 +35,20 @@ function pattern() {
   if (m === 3) { for (let i = 0; i < 60; i++) later0(i * .03, () => shot(x, y, i * .23 + Math.sin(i * .2), 240)); return 2; }
   const a = lead(380); for (let i = -4; i <= 4; i++) shot(x, y, a + i * .1, 380 - Math.abs(i) * 30); return 1.2;
 }
-function hurtMe() { if (P.inv > 0) return; hearts--; P.inv = 1.6; meter = Math.max(0, meter - .25); K.shake(.7); K.stop(.1); K.snd('pain', .9); K.burst(P.x, P.y, 18, ['#ff3b2a', '#fff'], { v: 400 }); bl = bl.filter(b => Math.hypot(b.x - P.x, b.y - P.y) > 170); if (hearts <= 0) { phase = 'dead'; pt = 0; K.slow(.3, 1); } }
+function hurtMe() { if (P.inv > 0) return; hearts--; P.inv = 1.6 * (1 + K.has('calm')); meter = Math.max(0, meter - .25); K.shake(.7); K.stop(.1); K.snd('pain', .9); K.burst(P.x, P.y, 18, ['#ff3b2a', '#fff'], { v: 400 }); bl = bl.filter(b => Math.hypot(b.x - P.x, b.y - P.y) > 170); if (hearts <= 0) { phase = 'dead'; pt = 0; K.slow(.3, 1); } }
 function burst() {
-  if (meter < 1 || phase !== 'fight') return; meter = 0; bursts++; K.snd('bigboom', .9); K.shake(.8); K.stop(.08); K.ring(P.x, P.y, 340, '#fff', .5, 14); K.ring(P.x, P.y, 200, PH[ph].c, .4, 10);
+  if (meter < 1 || phase !== 'fight') return; meter = K.has('echo') ? .33 : 0; bursts++; if (K.has('dare') && bursts % 3 === 0) cracks++; K.snd('bigboom', .9); K.shake(.8); K.stop(.08); K.ring(P.x, P.y, 340, '#fff', .5, 14); K.ring(P.x, P.y, 200, PH[ph].c, .4, 10);
   let n = 0; bl = bl.filter(b => { if (Math.hypot(b.x - P.x, b.y - P.y) < 340) { n++; if (n % 4 === 0) souls.push({ x: b.x, y: b.y, t: 0 }); return false; } return true; }); K.score += 100 + n * 5;
   // the wave rolls up to the eye
-  E.hit = .4; cracks++; K.pop(cracks + ' / ' + PH[ph].need, E.x, E.y - 150, PH[ph].c, 44); K.snd('scream2', .7);
-  if (cracks >= PH[ph].need) { ph++; cracks = 0; bl = []; later = []; K.slow(.25, 1.1); K.boom(E.x, E.y, 200); if (ph >= PH.length) { phase = 'won'; pt = 0; return; } msg = { s: PH[ph].say, t: 0 }; E.t = 2; }
+  E.hit = .4; cracks++; total++; K.pop(cracks + ' / ' + PH[ph].need, E.x, E.y - 150, PH[ph].c, 44); K.snd('scream2', .7);
+  if (cracks >= PH[ph].need) { ph++; cracks = 0; bl = []; later = []; K.slow(.25, 1.1); K.boom(E.x, E.y, 200); if (ph >= PH.length) { phase = 'won'; pt = 0; return; } msg = { s: PH[ph].say, t: 0 }; E.t = 2; E.beam = null; return K.offer('It flinched. Take one thing'); }
+  if (ph && cracks === 2) { bl = []; later = []; E.beam = null; E.t = 1.6; K.offer('It looked away. Take one thing'); }
 }
 K.game({
-  id: 'graze', tag: 'It cannot be shot. It can be dared.', name: 'Close Shave', font: 'Dirty', hot: '#ff3b2a', music: 'm_kick', stick: true, touchAct: 'let go',
+  id: 'graze', up: UP, tag: 'It cannot be shot. It can be dared.', name: 'Close Shave', font: 'Dirty', hot: '#ff3b2a', music: 'm_kick', stick: true, touchAct: 'let go',
   sprites: ['soul', 'eye', 'eyemove', 'halo', 'fansoul', 'j_heart', 'energy', 'laser'],
   how: [['arrows', 'move. Hold space to creep'], ['brush past', 'bullets to fill the ring. The closer, the more'], ['E or click', 'when the ring is full, to let it out'], ['only that', 'hurts the eye. You have no gun']],
-  start() { P = { x: 640, y: 600, vx: 0, vy: 0, inv: 1 }; E = { x: 640, y: 210, t: 2, n: 0, hit: 0, look: 0 }; bl = []; souls = []; later = []; meter = 0; ph = 0; cracks = 0; hearts = 5; phase = 'fight'; pt = 0; grazes = 0; bursts = 0; camp = 0; msg = { s: PH[0].say, t: 0 }; K.stats = () => ({ phase: ph + 1, cracks, hearts, grazes, bursts }); },
+  start() { P = { x: 640, y: 600, vx: 0, vy: 0, inv: 1 }; E = { x: 640, y: 210, t: 2, n: 0, hit: 0, look: 0 }; bl = []; souls = []; later = []; meter = 0; ph = 0; cracks = 0; hearts = 5; phase = 'fight'; pt = 0; grazes = 0; bursts = 0; total = 0; camp = 0; msg = { s: PH[0].say, t: 0 }; K.stats = () => ({ phase: ph + 1, cracks, hearts, grazes, bursts }); },
   update(dt) {
     pt += dt; if (msg) msg.t += dt;
     if (phase === 'dead') { if (pt > 1.4) K.over({ title: 'Stared down', line: 'Phase ' + (ph + 1) + '. You brushed past ' + grazes + ' bullets and let go ' + bursts + ' times.', tip: grazes < 40 ? 'staying far away is safe and useless. The ring only fills up close.' : 'creep with space when it gets tight. Your heart is just the small dot.' }); return; }
@@ -58,8 +64,8 @@ K.game({
     for (const b of bl) {
       if (b.home) { const a = Math.atan2(P.y - b.y, P.x - b.x), s = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx), na = cur + K.clamp(K.angd(cur, a), -b.home * dt, b.home * dt); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; b.life = (b.life || 0) + dt; if (b.life > 2.5) b.home = 0; }
       b.x += b.vx * dt; b.y += b.vy * dt; const d = Math.hypot(b.x - P.x, b.y - P.y) - b.r;
-      if (d < HIT && P.inv <= 0) { b.done = 1; hurtMe(); if (phase !== 'fight') return; }
-      else if (d < NEAR && !b.gr && P.inv <= 0) { b.gr = 1; grazes++; const k = d < 14 ? 2 : 1; meter = Math.min(1, meter + .035 * k); K.score += 5 * k; if (k > 1) K.pop('close', b.x, b.y - 20, '#fff', 20); K.burst(P.x, P.y, 3, PH[ph].c, { v: 160 }); if (meter >= 1 && !P.full) { P.full = 1; K.snd('powerup', .7); } }
+      if (d < dot() && P.inv <= 0) { b.done = 1; hurtMe(); if (phase !== 'fight') return; }
+      else if (d < near() && !b.gr && P.inv <= 0) { b.gr = 1; grazes++; const k = d < 14 ? 2 : 1; meter = Math.min(1, meter + .035 * k * (1 + K.has('greedy') * .25)); K.score += 5 * k; if (k > 1) K.pop('close', b.x, b.y - 20, '#fff', 20); K.burst(P.x, P.y, 3, PH[ph].c, { v: 160 }); if (meter >= 1 && !P.full) { P.full = 1; K.snd('powerup', .7); } }
       if (b.x < c[0] - 30 || b.x > c[0] + c[2] + 30 || b.y < c[1] - 30 || b.y > c[1] + c[3] + 30) b.done = 1;
     }
     if (meter < 1) P.full = 0; bl = bl.filter(b => !b.done);
@@ -74,7 +80,7 @@ K.game({
     for (const b of bl) { g.fillStyle = b.c || col; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, b.r * .5, 0, 7); g.fill(); if (b.gr) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.arc(b.x, b.y, b.r + 3, 0, 7); g.stroke(); } }
     if (!(P.inv > 0 && Math.floor(K.rt * 18) % 2) && phase !== 'dead') {
       g.strokeStyle = meter >= 1 ? '#fff' : '#555'; g.lineWidth = 4; g.beginPath(); g.arc(P.x, P.y, 34, 0, 6.283); g.stroke(); g.strokeStyle = meter >= 1 ? col : '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(P.x, P.y, 34, -Math.PI / 2, -Math.PI / 2 + meter * 6.283); g.stroke();
-      spr('soul', P.x, P.y - 4, P.slow ? 40 : 46, { fps: 9, mul: col, al: .85 }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.y, HIT, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
+      spr('soul', P.x, P.y - 4, P.slow ? 40 : 46, { fps: 9, mul: col, al: .85 }); g.fillStyle = '#fff'; g.beginPath(); g.arc(P.x, P.y, dot(), 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
       if (meter >= 1) txt('E', P.x + 36, P.y - 34, 24, { c: col, out: '#000', s: 1 + .15 * Math.sin(K.rt * 12) });
     }
     K.drawFx();
@@ -87,11 +93,11 @@ K.game({
   bot(dt) {
     const sm = SK >= 1 || R() < SK; if (meter >= 1 && (sm || R() < .02)) { burst(); }
     let best = [0, 0, 0], bs = 1e9;
-    for (let i = -1; i < 16; i++) { const slow = i >= 8, a = (i % 8) * .785, ox = i < 0 ? 0 : Math.cos(a), oy = i < 0 ? 0 : Math.sin(a), sp = slow ? 150 : 320; let s = 0, near = 0;
+    for (let i = -1; i < 16; i++) { const slow = i >= 8, a = (i % 8) * .785, ox = i < 0 ? 0 : Math.cos(a), oy = i < 0 ? 0 : Math.sin(a), sp = slow ? 150 : 320; let s = 0, close = 0;
       for (let k = 1; k <= 7; k++) { const t = k * .06, x = K.clamp(P.x + ox * sp * t, c[0] + 12, c[0] + c[2] - 12), y = K.clamp(P.y + oy * sp * t, c[1] + 160, c[1] + c[3] - 12);
-        for (const b of bl) { if (b.home && K.t < (b.seen || 0)) continue; const d = Math.hypot(b.x + b.vx * t - x, b.y + b.vy * t - y) - b.r; if (d < HIT + 7) s += 400 / k; else if (d < NEAR && !b.gr) near += 1; }
+        for (const b of bl) { if (b.home && K.t < (b.seen || 0)) continue; const d = Math.hypot(b.x + b.vx * t - x, b.y + b.vy * t - y) - b.r; if (d < HIT + 7) s += 400 / k; else if (d < NEAR && !b.gr) close += 1; }
         if (E.beam && E.beam.t < .9) { const bb = E.beam, ang = bb.a + (bb.t < .6 ? bb.sweep * t : 0), dd = Math.abs(Math.sin(K.angd(ang, Math.atan2(y - E.y, x - E.x)))) * Math.hypot(x - E.x, y - E.y); if (dd < 30) s += 300 / k; } }
-      s -= Math.min(near, 6) * 4 * (sm ? 1 : 0); s += Math.hypot(P.x + ox * 60 - 640, P.y + oy * 60 - 520) * .02; if (s < bs) { bs = s; best = [ox, oy, slow]; } }
+      s -= Math.min(close, 6) * 4 * (sm ? 1 : 0); s += Math.hypot(P.x + ox * 60 - 640, P.y + oy * 60 - 520) * .02; if (s < bs) { bs = s; best = [ox, oy, slow]; } }
     K.botmv = sm ? { x: best[0], y: best[1] } : { x: Math.sin(K.t * 1.3), y: Math.cos(K.t * .9) * .5 }; P.creep = sm && best[2];
   }
 });

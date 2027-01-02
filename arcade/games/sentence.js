@@ -34,7 +34,7 @@ const DAYS = OG ? [
   { t: 'Day eight', s: 'Everyone wants a word', c: [300, 200, 680, 400], q: { dino: 6, princess: 6, toaster: 5, horse: 5, knight: 6, galaga: 8 }, cap: 8, drift: .6 },
   { t: 'The verdict', s: 'All rise', c: [320, 290, 640, 380], q: { galga: 1 }, cap: 1 }
 ];
-const HP = { dino: 5, knight: 4, princess: 6, toaster: 6, horse: 7, galaga: 2, cup: OG ? 100 : 190, galga: OG ? 200 : 300, mecha: 170 }, SC = { dino: 100, knight: 120, princess: 150, toaster: 150, horse: 160, galaga: 50, cup: 2000, galga: 5000, mecha: 3000 };
+const HP = { dino: 5, knight: 4, princess: 6, toaster: 6, horse: 7, galaga: 2, cup: OG ? 100 : 150, galga: OG ? 200 : 300, mecha: 170 }, SC = { dino: 100, knight: 120, princess: 150, toaster: 150, horse: 160, galaga: 50, cup: 2000, galga: 5000, mecha: 3000 };
 const RAD = { dino: 46, knight: 40, princess: 46, toaster: 36, horse: 46, galaga: 28, cup: 64, galga: 96, mecha: 60 };
 const SHOUT = ['Heave ho!!', 'For justice', 'For honor', 'For my princess'];
 let drops, dropT;
@@ -129,6 +129,7 @@ function take(i) { const o = offer[i]; if (!o) return; if (GUN[o]) gun = o; else
 function dash() { if (P.dash > 0 || P.dcd > 0) return; if (P.h <= 1.5) { K.pop('too cold', P.x, P.y - 34, '#4ff0ff', 24); return; } const v = K.mv(); let a = Math.hypot(v.x, v.y) > .1 ? Math.atan2(v.y, v.x) : K.ang(P, K.m); P.h -= 1; P.dash = .17; P.dcd = .4; P.da = a; P.inv = Math.max(P.inv, .3); K.snd('swish', .8); K.snd('burn', .5); K.ring(P.x, P.y, 60, col()); }
 K.game({
   id: OG ? 'soulog' : 'sentence', tag: OG ? 'The original, rebuilt to run here.' : 'Stay hot. Stay in the box.', name: OG ? 'Soul Prison' : 'Life Sentence', font: 'Dirty', hot: '#ff8a1e', music: 'm_soul', stick: true, touchAct: OG ? '' : 'dash',
+  at: () => [P.x, P.y],
   sprites: ['soul', 'dino', 'egg', 'eggcracked', 'eggopen', 'knight', 'lance', 'teaprincess', 'fish', 'toaster', 'horse', 'galaga', 'cuphead', 'z_galgabody', 'z_galgahead', 'z_galgaface', 'z_galgashout', 'z_galgabroke', 'z_mecha', 'z_mechasoul', 'z_mug', 'mecha_face', 'mecha_pain', 'book', 'book2', 'missile', 'p_bomb', 'p_heal', 'sp_flame', ...Object.values(GUN).map(q => q.s), ...Object.keys(UP).map(u => 'up_' + u)],
   how: OG ? [['w a s d', 'move. Mouse aims, hold to shoot'], ['your colour', 'is your life. White is full, red is nearly gone'], ['bombs, hearts', 'turn up in the cell. Be quick']] : [['w a s d', 'move. Mouse aims, hold to shoot'], ['heat', 'is your life. Hot souls shoot faster'], ['space', 'burn heat to dash and turn bullets round'], ['embers', 'drop from kills. Go and fetch them']],
   start() { P = { x: 640, y: 400, vx: 0, vy: 0, h: 6, inv: 1, cd: 0, dash: 0, dcd: 0, a: 0, kick: 0 }; c = [560, 360, 160, 80]; es = []; bl = []; my = []; em = []; eggs = []; ups = []; gun = 'pistol'; day = 0; dead = 0; boss = null; kills = 0; clock = 0; hist = []; drops = []; dropT = 6; if (OG) { P.h = 10; gun = 'pistol'; day = -1; phase = 'pick'; pt = 0; offer = ['pistol', 'crossbow', 'chunker']; c = DAYS[0].c.slice(); ct = c.slice(); } else startDay(); },

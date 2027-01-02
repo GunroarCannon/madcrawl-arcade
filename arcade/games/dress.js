@@ -51,16 +51,19 @@ const EN = {   // hp, damage, swings a second, cost to the dungeon, what is spec
   rat: { hp: 6, atk: 1, spd: 1.4, c: 1, h: 90 }, bat: { hp: 5, atk: 1, spd: 1.7, c: 1.5, dodge: .3, h: 70, fly: 1 }, goblin: { hp: 8, atk: 2, spd: 1, c: 2, block: 1, h: 130 },
   skeleton: { hp: 8, atk: 2, spd: .9, c: 2.5, up: 4, h: 170 }, goblin_conjurer: { hp: 7, atk: 3, spd: .75, c: 3, magic: 1, h: 120 }, giant_snail: { hp: 14, atk: 1, spd: .5, c: 3, arm: 3, h: 120 },
   goop: { hp: 10, atk: 1, spd: 1, c: 3, split: 1, h: 100 }, boar: { hp: 12, atk: 3, spd: .7, c: 3.5, charge: 1, h: 100 }, minatour: { hp: 20, atk: 4, spd: .6, c: 6, charge: 1, h: 210 },
-  ogre: { hp: 26, atk: 5, spd: .45, c: 7, h: 230 }, rat_king: { hp: 50, atk: 3, spd: .8, c: 99, eat: 1, h: 300, boss: 1 }
+  ogre: { hp: 26, atk: 5, spd: .45, c: 7, h: 230 }, rat_king: { hp: 92, atk: 4, spd: .8, c: 99, eat: 1, h: 300, boss: 1 }
 };
 const WHY = { goblin_conjurer: s => s.arm >= 2 && !s.immune && 'Magic goes straight through your armour', giant_snail: s => s.atk <= 3 && !s.zap3 && !s.toxic && 'Its shell is thicker than your hits', bat: s => s.spd < 1.3 && 'Slow swings miss bats', ogre: s => s.max < 22 && !s.cap && 'It only needs a few hits', boar: s => !s.block && !s.first && 'It charges. Be ready for the first hit', skeleton: s => 'They get back up', goop: s => s.atk >= 4 && 'Big hits split it into more of it', minatour: s => s.arm < 2 && 'It hits hard and first' };
-let P, round, wins, lives, gold, offers, lineup, phase, pt, F, bt, hov, why, log, speed, sel;
+let opened, P, round, wins, lives, gold, offers, lineup, phase, pt, F, bt, hov, why, log, speed, sel;
 function stats(build) {
   const s = { max: 12, atk: 1, spd: 1, arm: 0, dodge: 0, crit: 0, knock: 0, first: 0, stun: 0, bleed: 0, block: 0, zap3: 0, fear: 0, cap: 0, immune: 0, burn: 0, thorns: 0, mul: 1, ezap: 0, killheal: 0, regen: 0, gold: 0, bolt: 0, toxic: 0, revive: 0, medusa: 0, haste: 0, steal: 0 };
   for (const k of build) if (k) IT[k][5](s); if (build[0]) s.atk -= 1; s.dodge = Math.min(.6, s.dodge); return s;
 }
-const built = () => [P.w, P.h, P.c, ...P.r];
-function foe(k) { const e = EN[k], m = 1 + round * .09; return Object.assign({ k, hp: Math.round(e.hp * m), max: Math.round(e.hp * m), atk: e.atk + Math.floor(round / 4), spd: e.spd, arm: e.arm || 0, dodge: e.dodge || 0, t: 0, st: 0, burn: 0, bleed: 0, pois: 0, block: e.block, up: e.up, hit: 0, lunge: 0 }, {}); }
+const built = () => [P.w, P.h, P.c, P.w2, ...P.r];
+// Three relics to begin with. More places to put things open up as the show goes on.
+const OPEN = [[2, 'Belt', 'room for another relic'], [4, 'Left hand', 'carry a second weapon'], [6, 'Neck', 'room for another relic'], [8, 'Pocket', 'room for one last relic']];
+const relics = () => 3 + (round >= 2) + (round >= 6) + (round >= 8), two = () => round >= 4;
+function foe(k) { const e = EN[k], m = 1 + round * .1 + K.hard * .08; return Object.assign({ k, hp: Math.round(e.hp * m), max: Math.round(e.hp * m), atk: e.atk + Math.floor(round / 4), spd: e.spd, arm: e.arm || 0, dodge: e.dodge || 0, t: 0, st: 0, burn: 0, bleed: 0, pois: 0, block: e.block, up: e.up, hit: 0, lunge: 0 }, {}); }
 // one fight. ev gets told what happens, for the live version
 function fightStart(s, list) { return { s, me: { hp: s.max, t: s.first ? 99 : 0, lunge: 0, hit: 0, revived: 0, n: 0, blockN: 0 }, q: list.slice(), e: null, done: 0, time: 0, boltT: 3, regT: 0, ev: () => { } }; }
 function nextFoe(F) { const k = F.q.shift(); if (!k) return null; const e = foe(k); e.t = 0; e.st = F.s.medusa; e.stone = F.s.medusa > 0; e.pois = F.s.toxic ? 99 : 0; e.age = 0; if (EN[k].charge) e.charge = 1; F.me.blockN = 0; F.ev('enter', e); return e; }
@@ -85,17 +88,17 @@ function step(F, dt) {
 function simulate(build, list, n) { const s = stats(build); let w = 0; for (let i = 0; i < n; i++) { const F = fightStart(s, list); for (let k = 0; k < 4000 && !F.done; k++) step(F, .05); if (!F.lost) w++; } return w / n; }
 function planFight() {   // the dungeon picks what it sends by trying lineups against you
   if (round === 9) { lineup = ['rat_king']; why = 'The Rat King himself'; return; }
-  const budget = 2.5 + round * 1.8, kinds = Object.keys(EN).filter(k => !EN[k].boss && EN[k].c <= budget), want = K.clamp(.47 - round * .025, .22, .6); let best = null, bd = 9;
-  for (let i = 0; i < 14; i++) { const L = []; let b = budget; for (let j = 0; j < 30 && L.length < 4; j++) { const k = pick(kinds); if (EN[k].c <= b) { L.push(k); b -= EN[k].c; } } if (!L.length) continue; const w = simulate(built(), L, 10), d = Math.abs(w - want); if (d < bd) { bd = d; best = L; } }
+  const budget = 2.5 + round * 2.3 + (round > 4 ? (round - 4) * 1.6 : 0) + K.hard * 1.5, kinds = Object.keys(EN).filter(k => !EN[k].boss && EN[k].c <= budget), want = K.clamp(.45 - round * .03, .16, .6); let best = null, bd = 9;
+  for (let i = 0; i < 18; i++) { const L = []; let b = budget; for (let j = 0; j < 30 && L.length < 5; j++) { const k = pick(kinds); if (EN[k].c <= b) { L.push(k); b -= EN[k].c; } } if (!L.length) continue; const w = simulate(built(), L, 10), d = Math.abs(w - want); if (d < bd) { bd = d; best = L; } }
   lineup = best || ['rat']; const s = stats(built()); why = null; for (const k of lineup) if (WHY[k] && WHY[k](s)) { why = WHY[k](s); break; } if (!why) why = 'It sent what it thinks will beat you';
 }
 function shop() { const rar = c => c <= 4 + round ? 1 : .15; const pool = Object.keys(IT).filter(k => !built().includes(k)), out = []; while (out.length < 4 && pool.length) { const k = pick(pool); if (R() < rar(IT[k][3])) { out.push(k); pool.splice(pool.indexOf(k), 1); } } offers = out; }
 function buy(i) {
   const k = offers[i]; if (!k || phase !== 'shop') return; const q = IT[k]; if (gold < q[3]) { log = 'Not enough gold'; return; } const sl = q[4];
-  if (sl === 'r') { if (P.r.length >= 3) { log = 'Three relics at most. Sell one first'; return; } P.r.push(k); } else { const old = P[sl]; if (old) gold += Math.floor(IT[old][3] / 2); P[sl] = k; }
+  if (sl === 'r') { if (P.r.length >= relics()) { log = 'Nowhere to put it. Sell a relic first'; return; } P.r.push(k); } else if (sl === 'w' && P.w && two() && !P.w2) P.w2 = k; else { const old = P[sl]; if (old) gold += Math.floor(IT[old][3] / 2); P[sl] = k; }
   gold -= q[3]; offers[i] = null; K.snd(sl === 'r' ? 'item' : 'l_zip', .8); K.ring(330, 380, 160, '#ffd23c'); K.pop(q[1], 330, 190, '#ffd23c', 34); log = q[1] + ': ' + q[2];
 }
-function sell(k) { if (!k || phase !== 'shop') return; gold += Math.floor(IT[k][3] / 2); if (P.w === k) P.w = null; else if (P.h === k) P.h = null; else if (P.c === k) P.c = null; else P.r.splice(P.r.indexOf(k), 1); K.snd('coins', .6); log = 'Sold for ' + Math.floor(IT[k][3] / 2); }
+function sell(k) { if (!k || phase !== 'shop') return; gold += Math.floor(IT[k][3] / 2); if (P.w === k) P.w = null; else if (P.w2 === k) P.w2 = null; else if (P.h === k) P.h = null; else if (P.c === k) P.c = null; else P.r.splice(P.r.indexOf(k), 1); K.snd('coins', .6); log = 'Sold for ' + Math.floor(IT[k][3] / 2); }
 function fight() { phase = 'fight'; pt = 0; F = fightStart(stats(built()), lineup); F.ev = ev; K.snd('drum', .8); speed = 1; }
 function ev(t, e, n, kind) {
   const EX = 880, EY = 470, MX = 380, MY = 470;
@@ -116,14 +119,14 @@ function endFight() {
   if (round >= 10 && won) { K.score += lives * 500; return K.over({ win: true, title: 'Standing ovation', line: 'Your hero beat the Rat King in ' + [P.h, P.c, P.w].filter(q => q).map(q => IT[q][1].toLowerCase()).join(', ') + '.' }); }
   if (lives <= 0) return K.over({ title: 'Cancelled', line: 'The show closed after ' + (wins + 3 - lives) + ' fights and ' + wins + ' wins.', tip: 'look at who is coming before you buy. Armour does nothing against magic, small hits do nothing to a shell.' });
   if (round >= 10) { round = 9; }
-  const inc = 8 + (won ? 3 : 0) + Math.min(3, Math.floor(gold / 5)) + s.gold; gold += inc; log = (won ? 'Won. ' : 'Lost a heart. ') + '+' + inc + ' gold'; phase = 'shop'; pt = 0; shop(); planFight();
+  const inc = 8 + (won ? 3 : 0) + Math.min(3, Math.floor(gold / 5)) + s.gold; gold += inc; log = (won ? 'Won. ' : 'Lost a heart. ') + '+' + inc + ' gold'; phase = 'shop'; pt = 0; const o = OPEN.find(q => q[0] === round); if (o && opened < round) { opened = round; log = o[1] + ': ' + o[2]; K.pop(o[1] + ' is free', 400, 560, '#ff8ad0', 44); K.snd('powerup', .8); } shop(); planFight();
 }
-function dress(x, y, h, o = {}) { const p = { ay: .972, f: Math.floor(K.t * 6) % 4, fx: o.fx, tint: o.tint, al: o.al }, w = o.w !== undefined ? o.w : P.w, sw = o.sw || 0; spr('b_dude', x, y, h, p); const c = o.c !== undefined ? o.c : P.c, hh = o.h !== undefined ? o.h : P.h; if (c) spr(IT[c][0], x, y, h, p); if (hh) spr(IT[hh][0], x, y, h, p); if (w) { const n = IT[w][0]; spr(n, x + h * (.13 + sw * .16), y - h * .19, h * (K.size(n, 1).w > .5 ? .34 : .46), { ay: .9, a: .35 + sw * 1.9 }); } }
+function dress(x, y, h, o = {}) { const p = { ay: .972, f: Math.floor(K.t * 6) % 4, fx: o.fx, tint: o.tint, al: o.al }, w = o.w !== undefined ? o.w : P.w, sw = o.sw || 0; spr('b_dude', x, y, h, p); const c = o.c !== undefined ? o.c : P.c, hh = o.h !== undefined ? o.h : P.h; if (c) spr(IT[c][0], x, y, h, p); if (hh) spr(IT[hh][0], x, y, h, p); if (w) { const n = IT[w][0]; spr(n, x + h * (.13 + sw * .16), y - h * .19, h * (K.size(n, 1).w > .5 ? .34 : .46), { ay: .9, a: .35 + sw * 1.9 }); } if (P.w2 && o.w === undefined) { const n = IT[P.w2][0]; spr(n, x - h * (.15 + sw * .1), y - h * .17, h * (K.size(n, 1).w > .5 ? .34 : .46), { ay: .9, a: -.45 - sw * .9, fx: true }); } }
 K.game({
   id: 'dress', tag: 'The dungeon saw what you are wearing.', name: 'Dress Rehearsal', font: 'Chunky', hot: '#ff8ad0', music: 'm_mad',
   sprites: ['b_dude', 'j_heart', 'i_gold', 'fx_hit1', 't_floor', 'logo_mad', ...Object.values(IT).map(q => q[0]), ...Object.keys(EN)],
   how: [['click', 'what you want to buy. Click what you wear to sell it'], ['next fight', 'is shown. Buy what beats it'], ['fight', 'then watch. Space speeds it up'], ['beat', 'the Rat King in fight 10. You can lose 3 times']],
-  start() { P = { w: null, h: null, c: null, r: [] }; round = 0; wins = 0; lives = 3; gold = 10; phase = 'shop'; pt = 0; bt = 0; log = 'Dress your hero. The rat is waiting'; shop(); planFight(); K.stats = () => ({ round: Math.min(10, round + 1), wins, lives, build: built().filter(q => q).join(' ') }); },
+  start() { P = { w: null, w2: null, h: null, c: null, r: [] }; opened = 0; round = 0; wins = 0; lives = 3; gold = 10; phase = 'shop'; pt = 0; bt = 0; log = 'Dress your hero. The rat is waiting'; shop(); planFight(); K.stats = () => ({ round: Math.min(10, round + 1), wins, lives, build: built().filter(q => q).join(' ') }); },
   update(dt) {
     pt += dt; if (phase === 'shop') {
       for (let i = 0; i < 4; i++) if (K.hit('' + (i + 1))) buy(i);
@@ -141,11 +144,11 @@ K.game({
     if (phase === 'shop') {
       const s = stats(built()); dress(330, 520, 330, { sw: .15 + .1 * Math.sin(K.rt * 2) });
       const L = [['hearts', s.max], ['damage', Math.round(s.atk * s.mul)], ['swings/s', s.spd.toFixed(1)], ['armour', s.arm], ['dodge', Math.round(s.dodge * 100) + '%']]; L.forEach(([a, b], i) => { txt(b + '', 90, 160 + i * 52, 34, { c: '#ff8ad0', al: 'right' }); txt(a, 102, 162 + i * 52, 20, { al: 'left', body: true }); });
-      const slots = [['w', P.w], ['h', P.h], ['c', P.c], ['r', P.r[0]], ['r', P.r[1]], ['r', P.r[2]]]; hov = null;
-      slots.forEach(([sl, k], i) => { const x = 110 + i * 86, y = 640, ov = Math.abs(K.m.x - x) < 38 && Math.abs(K.m.y - y) < 38; K.box(x - 36, y - 36, 72, 72, { c: ov && k ? '#ff8ad0' : '#555', w: 3, seed: i }); if (k) { spr(IT[k][0], x, y, IT[k][4] === 'h' || IT[k][4] === 'c' ? 130 : 56, { f: 0, ay: IT[k][4] === 'h' ? .42 : IT[k][4] === 'c' ? .7 : .5 }); if (ov) { hov = IT[k][1] + ': ' + IT[k][2] + ' Click to sell for ' + Math.floor(IT[k][3] / 2) + '.'; if (K.m.hit) sell(k); } } else txt(['weapon', 'hat', 'coat', 'relic', 'relic', 'relic'][i], x, y, 16, { body: true, c: '#666' }); });
-      offers.forEach((k, i) => { const x = 700 + (i % 2) * 190, y = 200 + Math.floor(i / 2) * 230; if (!k) { txt('sold', x, y, 24, { c: '#444' }); return; } const q = IT[k], ov = Math.abs(K.m.x - x) < 88 && Math.abs(K.m.y - y) < 108, can = gold >= q[3]; g.save(); g.translate(x, y); g.rotate((K.hash(i + round) - .5) * .05); K.line([[-86, -104], [84, -108], [88, 104], [-84, 108]], { close: true, fill: ov ? '#24101c' : '#000', c: ov ? '#ff8ad0' : '#fff', w: 4, seed: i + round }); if (q[4] === 'h') spr(q[0], 0, -30, 180, { f: 0, ay: .46 }); else if (q[4] === 'c') spr(q[0], 0, -46, 300, { f: 0, ay: .72 }); else spr(q[0], 0, -50, 64); txt(q[1], 0, 2, 22, { max: 160 }); K.wrap(q[2], 0, 28, 14, 162, { c: '#cfcfcf' }); txt(q[3] + ' gold', 0, 90, 20, { c: can ? '#ffd23c' : '#775533' }); txt(i + 1 + '', -70, -88, 16, { c: '#888' }); g.restore(); if (ov) { hov = q[1] + ': ' + q[2]; if (K.m.hit) buy(i); } });
+      const nr = relics(), slots = [['weapon', P.w], ['hat', P.h], ['coat', P.c], ...[0, 1, 2].map(i => ['relic', P.r[i]]), ['relic', P.r[3], 2], ['left hand', P.w2, 4], ['relic', P.r[4], 6], ['relic', P.r[5], 8]]; hov = null;
+      slots.forEach(([sl, k], i) => { const lock = (slots[i][2] || 0) > round, x = 70 + i * 82, y = 640, ov = Math.abs(K.m.x - x) < 38 && Math.abs(K.m.y - y) < 38; K.box(x - 36, y - 36, 72, 72, { c: ov && k ? '#ff8ad0' : '#555', w: 3, seed: i }); if (k) { spr(IT[k][0], x, y, IT[k][4] === 'h' || IT[k][4] === 'c' ? 130 : 56, { f: 0, ay: IT[k][4] === 'h' ? .42 : IT[k][4] === 'c' ? .7 : .5 }); if (ov) { hov = IT[k][1] + ': ' + IT[k][2] + ' Click to sell for ' + Math.floor(IT[k][3] / 2) + '.'; if (K.m.hit) sell(k); } } else if (lock) { K.icon('lock', x, y - 8, 13, '#55555b'); txt('fight ' + (slots[i][2] + 1), x, y + 22, 16, { c: '#66666c' }); } else txt(sl, x, y, 18, { c: '#8d8d93', max: 62 }); });
+      offers.forEach((k, i) => { const x = 700 + (i % 2) * 190, y = 200 + Math.floor(i / 2) * 230; if (!k) { txt('sold', x, y, 24, { c: '#444' }); return; } const q = IT[k], ov = Math.abs(K.m.x - x) < 88 && Math.abs(K.m.y - y) < 108, can = gold >= q[3]; g.save(); g.translate(x, y); g.rotate((K.hash(i + round) - .5) * .05); K.line([[-86, -104], [84, -108], [88, 104], [-84, 108]], { close: true, fill: ov ? '#24101c' : '#000', c: ov ? '#ff8ad0' : '#fff', w: 4, seed: i + round }); if (q[4] === 'h') spr(q[0], 0, -30, 180, { f: 0, ay: .46 }); else if (q[4] === 'c') spr(q[0], 0, -52, 200, { f: 0, ay: .7 }); else spr(q[0], 0, -50, 64); txt(q[1], 0, 2, 22, { max: 160 }); K.wrap(q[2], 0, 28, 14, 162, { c: '#cfcfcf' }); txt(q[3] + ' gold', 0, 90, 20, { c: can ? '#ffd23c' : '#775533' }); txt(i + 1 + '', -70, -88, 16, { c: '#888' }); g.restore(); if (ov) { hov = q[1] + ': ' + q[2]; if (K.m.hit) buy(i); } });
       // who is coming
-      txt('Next up', 1130, 118, 30, { c: '#ff8ad0' }); lineup.forEach((k, i) => { const y = 200 + i * 92; spr(k, 1130, y + 30, Math.min(80, EN[k].h * .62), { ay: 1, fps: 6, t: K.t + i }); const e = foe(k); txt(e.hp + ' hp  ' + e.atk + ' dmg', 1130, y + 50, 15, { body: true }); }); K.wrap(why, 1130, 590, 16, 200, { c: '#ffb0d8' });
+      txt('Next up', 1130, 118, 30, { c: '#ff8ad0' }); lineup.forEach((k, i) => { const y = 190 + i * 86, e = foe(k); spr(k, 1090, y + 40, Math.min(84, EN[k].h * .62), { ay: 1, fps: 6, t: K.t + i }); txt(e.hp + ' hp', 1150, y - 8, 25, { al: 'left' }); txt('hits ' + e.atk, 1150, y + 20, 22, { al: 'left', c: '#ff8ad0' }); }); K.wrap(why, 1186, 612, 17, 170, { c: '#ffb0d8' });
       if (K.btn('reroll', 'new stock 1g', 795, 588, 220, 50, { size: 24 }) || false) { if (gold >= 1) { gold--; shop(); } }
       if (K.btn('fight', 'fight', 1000, 650, 180, 70, { on: 1, size: 40 })) fight();
       txt(hov || log || '', 640, 704, 20, { body: true, max: 1240, c: '#fff', out: '#000' });
@@ -165,9 +168,9 @@ K.game({
     if (phase !== 'shop' || pt < (K.TEST ? .3 : 1.2)) return; bt -= dt; if (bt > 0) return; bt = K.TEST ? .1 : .6;
     if (SK < 1 && R() > SK) { const i = RI(0, 3); if (offers[i] && gold >= IT[offers[i]][3]) return buy(i); return fight(); }
     const base = simulate(built(), lineup, 20); let bi = -1, bs = base + .04;
-    offers.forEach((k, i) => { if (!k || gold < IT[k][3]) return; const sl = IT[k][4]; if (sl === 'r' && P.r.length >= 3) return; const b = { ...P, r: P.r.slice() }; if (sl === 'r') b.r.push(k); else b[sl] = k; const w = simulate([b.w, b.h, b.c, ...b.r], lineup, 20) + (IT[k][3] > 6 ? .02 : 0); if (w > bs) { bs = w; bi = i; } });
+    offers.forEach((k, i) => { if (!k || gold < IT[k][3]) return; const sl = IT[k][4]; if (sl === 'r' && P.r.length >= relics()) return; const b = { ...P, r: P.r.slice() }; if (sl === 'r') b.r.push(k); else if (sl === 'w' && b.w && two() && !b.w2) b.w2 = k; else b[sl] = k; const w = simulate([b.w, b.h, b.c, b.w2, ...b.r], lineup, 20) + (IT[k][3] > 6 ? .02 : 0); if (w > bs) { bs = w; bi = i; } });
     if (bi >= 0) return buy(bi);
-    if (P.r.length >= 3 && offers.some(k => k && IT[k][4] === 'r' && gold >= IT[k][3])) { let worst = null, wv = 9; for (const r of P.r) { const b = P.r.filter(q => q !== r), v = simulate([P.w, P.h, P.c, ...b], lineup, 10); if (v > wv - 1 && v < wv) { wv = v; worst = r; } } if (worst && base < .6) return sell(worst); }
+    if (P.r.length >= relics() && offers.some(k => k && IT[k][4] === 'r' && gold >= IT[k][3])) { let worst = null, wv = 9; for (const r of P.r) { const b = P.r.filter(q => q !== r), v = simulate([P.w, P.h, P.c, P.w2, ...b], lineup, 10); if (v > wv - 1 && v < wv) { wv = v; worst = r; } } if (worst && base < .6) return sell(worst); }
     if (gold >= 4 && base < .7 && !this.rr) { this.rr = 1; gold--; return shop(); }
     this.rr = 0; fight();
   }

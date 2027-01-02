@@ -1,18 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Arcade</title>
+<link rel="stylesheet" href="fonts.css"><script src="list.js"></script><script src="splash.js"></script>
 <style>
-@font-face{font-family:Chunky;src:url(fonts/chunky.ttf)}
-@font-face{font-family:Comic;src:url(fonts/comicneue.ttf)}
-@font-face{font-family:Dirty;src:url(fonts/dirtyenough.ttf)}
-@font-face{font-family:Nick;src:url(fonts/Nickelodeon.ttf)}
-@font-face{font-family:Sketch;src:url(fonts/cabinsketch.ttf)}
-@font-face{font-family:Wild;src:url(fonts/wild_words.ttf)}
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center}
 canvas{display:block;touch-action:none;user-select:none;cursor:crosshair}
 </style></head><body><canvas id="c"></canvas>
-<script src="sprites.js"></script><script src="sounds.js"></script><script src="kit.js"></script>
+<script src="sprites.js"></script><script src="sounds.js"></script><script src="ledger.js"></script><script src="kit.js"></script><script src="pad.js"></script>
 <script>
 const id=(new URLSearchParams(location.search).get('g')||'').replace(/[^a-z]/g,'');
 const s=document.createElement('script');s.src='games/'+id+'.js';s.onerror=()=>location.href='index.html';document.body.append(s);

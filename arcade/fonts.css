@@ -1,0 +1,8 @@
+/* Head: numbers, buttons, headings. Body: anything you read. The rest are for big names, one per wall. */
+@font-face{font-family:Head;src:url(fonts/londrina.ttf)}
+@font-face{font-family:Body;src:url(fonts/balsamiq.ttf)}
+@font-face{font-family:Chunky;src:url(fonts/chunky.ttf)}
+@font-face{font-family:Dirty;src:url(fonts/dirtyenough.ttf)}
+@font-face{font-family:Nick;src:url(fonts/Nickelodeon.ttf)}
+@font-face{font-family:Sketch;src:url(fonts/cabinsketch.ttf)}
+@font-face{font-family:Wild;src:url(fonts/wild_words.ttf)}

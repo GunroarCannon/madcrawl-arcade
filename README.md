@@ -29,9 +29,26 @@ Open `arcade/index.html` in a browser to play. There is nothing to install. `ind
 | **Pocket Money** | Joycoin. Flick coins and knock the other side's off the desk. |
 | **Bad Day** | Cards of Loop. A card fight where the cards are your day. |
 | **Snap** | Cards of Loop. Call snap when two cards go together. |
+| **Rem Psycho** | Hop on pictures, step on three to make a dream, and do not get hit. Rebuilt from the original art. |
 | **Late Again** | Cards of Loop. Get dressed, eat and drink before the clock runs out. Numbers warn you about monsters. |
 
 Soul Prison and Joycoin are there in their original form too. Click their posters.
+
+Machines under a dust sheet cost tickets, and playing earns tickets. Phones get a stick and buttons.
+
+## When the originals were made
+
+In my words, from the itch pages and repos at the time.
+
+- **Pig Jig**, March 2022. "This was made in more or less 7 days for the love2d game jam (2022) completey on an Android device."
+- **Cards of Loop**, April 2022. "A revamped version of an old memory game where if you forget your past actions you get hunted by space-time and lose."
+- **Dust: Battle Beneath**, 2022. "Can you dig it?"
+- **Splash Effect**, 2022. "Old alchemy puzzle battle Love2D game I made for a jam back in 2022. Looked at it after 4 years. Pushing it here, had some real potential."
+- **Soul Prison**, 2022. "Twin stick shooter boss rush I made back in 2022."
+- **Rem Psycho**, August 2022, then revamped that December and again in October 2023. "Yeah! I did it. Here is "Rem Psyhco"! I actually like how this one turned out despite limited time for the jam."
+- **Unicorn Blood Sacrifice**, February 2024. "I seriously thank Jesus that was able to make this game in time. All glory be to God! Unicorn Blood Sacrifice...ahhh...what a horrible time. A game made for the boss rush jam 2024 in ~ one month."
+- **Madcrawl**, April 2024, with a big update in September 2025. "The name was simple: AntiCrawl. The vision was simpler: Survival game + Brogue."
+- **Joycoin**, June 2024. "The economy sim I've been working on. Yaaaaayyy!"
 
 ## How it is put together
 

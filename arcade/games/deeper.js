@@ -92,6 +92,7 @@ const inb = (x, y) => x >= 0 && y >= 0 && x < C && y < N;
 const at = (x, y) => us.find(u => u.x === x && u.y === y && !u.dead) || (P && P.x === x && P.y === y ? P : null);
 const open = (x, y) => inb(x, y) && !map[y][x].wall && !map[y][x].barrel && !map[y][x].chest;
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), man = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const BAG = 8;   // how much you can carry
 const has = p => perks.includes(p);
 function bfs(x, y, block) {   // distance to every tile from x,y
   const d = Array.from({ length: N }, () => Array(C).fill(99)); d[y][x] = 0; const q = [[x, y]];
@@ -123,7 +124,7 @@ function build() {
 }
 function spawn(k, x, y) { const u = { k, x, y, vx: px(x), vy: py(y), hp: KIND[k].hp, max: KIND[k].hp, fx: true, born: K.t, hurt: 0, ph: R(6), stun: 0, tick: RI(0, 1) }; if (KIND[k].body && R() < (k === 'orc' ? .8 : .45)) u.hat = pick(Object.keys(HAT)); if (k === 'orc' && R() < .6) u.coat = pick(Object.keys(COAT)); us.push(u); return u; }
 function say(s) { msg = { s, t: 0 }; }
-function gain(k) { if (k === 'gold') { const v = has('greed') ? 50 : 25; K.score += v; K.pop('+' + v, px(P.x), py(P.y) - 40, '#ffd23c'); K.snd('coins', .6); if (has('gheart') && P.hp < P.max) { P.hp++; K.pop('+1', px(P.x), py(P.y) - 70, '#ff6ad5'); } return true; } if (inv.length >= 4) { say('Your hands are full'); return false; } inv.push(k); K.pop(ITEM[k].n, px(P.x), py(P.y) - 40); K.snd('item', .8); return true; }
+function gain(k) { if (k === 'gold') { const v = has('greed') ? 50 : 25; K.score += v; K.pop('+' + v, px(P.x), py(P.y) - 40, '#ffd23c'); K.snd('coins', .6); if (has('gheart') && P.hp < P.max) { P.hp++; K.pop('+1', px(P.x), py(P.y) - 70, '#ff6ad5'); } return true; } if (inv.length >= BAG) { say('Your hands are full'); return false; } inv.push(k); K.pop(ITEM[k].n, px(P.x), py(P.y) - 40); K.snd('item', .8); return true; }
 
 function hurt(u, n, from) {
   if (!u || u.dead) return; const X = px(u.x), Y = py(u.y);
@@ -188,7 +189,7 @@ function step(dx, dy) {
 }
 function arrive() {   // what happens on the tile you end up on, by walking or blinking
   const x = P.x, y = P.y, c = map[y][x]; if (c.item && gain(c.item)) c.item = null; if (c.bones) { c.bones = 0; K.snd('bones', .8); K.burst(px(x), py(y), 12, '#fff'); K.pop('crunch', px(x), py(y) - 40); K.score += 10; } if (c.gear) { const e = c.gear; c.gear = null; const old = wear(e.slot, e.k); if (old) c.gear = { slot: e.slot, k: old, vx: px(x), vy: py(y) }; }
-  const b = bombs.find(b => b.x === x && b.y === y && !b.barrel && !b.r); if (b && has('mitts') && inv.length < 4) { bombs.splice(bombs.indexOf(b), 1); inv.push('bomb'); K.pop('caught it', px(x), py(y) - 60, '#ffd23c', 30); K.snd('item', .8); }
+  const b = bombs.find(b => b.x === x && b.y === y && !b.barrel && !b.r); if (b && has('mitts') && inv.length < BAG) { bombs.splice(bombs.indexOf(b), 1); inv.push('bomb'); K.pop('caught it', px(x), py(y) - 60, '#ffd23c', 30); K.snd('item', .8); }
   if (c.stairs) { if (bossUp()) { say(floor === 2 ? 'Not while the Minotaur is up' : 'The Rat King is sitting on the way out'); } else { next(); return true; } }
   return false;
 }
@@ -305,17 +306,18 @@ function next() {
 function hero(i) { const h = heroes[i]; if (!h) return; P.hat = h[1]; P.coat = h[2]; P.wp = h[3]; P.max = 5; P.hp = 5; fit(); P.hp = P.max; K.snd('powerup', .7); enter(); }
 function take(i) { const p = choose[i]; if (!p) return; if (K.def.gear === 'random') { for (const s of ['hat', 'coat', 'wp']) P[s] = pick(Object.keys(GEAR[s])); fit(); } if (p.slot) wear(p.slot, p.k); else { perks.push(p); if (p === 'bread') { fit(); P.hp = P.max; } } P.hp = Math.min(P.max, P.hp + 1); K.snd('powerup', .7); enter(); }
 function enter() {
-  once = {}; P.charge = 0; P.fled = 0; if (has('vitc') && floor > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + 2); } usedGlass = false; aim = null; frozenAll = 0; K.fly = null; chain = 0; zaps = []; build(); P.arm = P.armMax; P.guard = wears('bucket') ? 1 : 0; P.hide = 0; if (wears('hunter') && inv.length < 4) inv.push('dagger'); P.vx = px(P.x) - 90; P.vy = py(P.y); phase = 'you'; if (has('matchbox')) for (let i = 0; i < 2 && inv.length < 4; i++) inv.push('match'); if (has('goldbomb') && inv.length < 4) inv.push('bomb');
+  once = {}; P.charge = 0; P.fled = 0; if (has('vitc') && floor > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + 2); } usedGlass = false; aim = null; frozenAll = 0; K.fly = null; chain = 0; zaps = []; build(); P.arm = P.armMax; P.guard = wears('bucket') ? 1 : 0; P.hide = 0; if (wears('hunter') && inv.length < BAG) inv.push('dagger'); P.vx = px(P.x) - 90; P.vy = py(P.y); phase = 'you'; if (has('matchbox')) for (let i = 0; i < 2 && inv.length < BAG; i++) inv.push('match'); if (has('goldbomb') && inv.length < BAG) inv.push('bomb');
   say(['Get to the stairs', 'Knock the helmet off, then wear it', 'Make it run into the edge', 'It is colder down here', 'Something big is breathing', 'His floor'][floor]);
 }
 function marks() { const m = {}; for (const u of us) if (u.intent && !u.dead) for (const [x, y] of u.intent.cells) if (inb(x, y)) m[x + ',' + y] = 1; for (const b of bombs) { const r = b.r || 1; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (open(b.x + i, b.y + j)) m[(b.x + i) + ',' + (b.y + j)] = b.n > 0 ? 2 : 1; } return m; }
 
 K.game({
   id: 'deeper', tag: 'They hit hard. They also hit each other.', name: 'One Floor Down', font: 'Chunky', hot: '#ffcf3a', music: 'm_mad', stick: false,
-  sprites: ['b_dude', 'b_goblin', 'b_orc', 'b_skeleton', 'i_bone', 'fx_hit2', 'blood1', 'blood2', 'blood3', 'blood4', 'blood5', ...Object.values(HAT).map(q => 'h_' + q[0]), ...Object.values(COAT).map(q => 'a_' + q[0]), ...Object.values(WEP).map(q => 'wp_' + q[0]), 'wp_spiked_club', 'wp_sword', 'mob', 'logo_mad', 'grass1', 'grass2', 'i_explosive_barrel', 'downstairs', 'sp_fire', 'i_gold', 'j_heart', 'i_bomb_on', 's_exclamation', 'gelatinous_cube', ...Object.keys(KIND).filter(k => !KIND[k].body).map(k => KIND[k].s || k), 'fx_explosion2', ...Object.values(ITEM).map(i => i.s), ...Object.values(PERK).map(p => p[0]), ...WALL],
-  how: [['arrows', 'walk. Walk into things to hit them'], ['red tiles', 'get hit next turn. Not only you'], ['1 to 4', 'use what you carry. Point at it to read it'], ['space', 'wait a turn. Q uses a dragon orb'], ['chests', 'hold a relic. Some of them bite']],
+  free: () => phase === 'hero' || phase === 'pick',
+  sprites: ['b_dude', 'b_goblin', 'b_orc', 'b_skeleton', 'i_bone', 'fx_hit2', 'blood1', 'blood2', 'blood3', 'blood4', 'blood5', ...Object.values(HAT).map(q => 'h_' + q[0]), ...Object.values(COAT).map(q => 'a_' + q[0]), ...Object.values(WEP).map(q => 'wp_' + q[0]), 'wp_spiked_club', 'wp_sword', 't_mob', 't_skulls', 't_arm', 't_logo', 'logo_mad', 'grass1', 'grass2', 'i_explosive_barrel', 'downstairs', 'sp_fire', 'i_gold', 'j_heart', 'i_bomb_on', 's_exclamation', 'gelatinous_cube', ...Object.keys(KIND).filter(k => !KIND[k].body).map(k => KIND[k].s || k), 'fx_explosion2', ...Object.values(ITEM).map(i => i.s), ...Object.values(PERK).map(p => p[0]), ...WALL],
+  how: [['arrows', 'walk. Walk into things to hit them'], ['red tiles', 'get hit next turn. Not only you'], ['1 to 8', 'use what you carry. Point at it to read it'], ['space', 'wait a turn. Q uses a dragon orb'], ['chests', 'hold a relic. Some of them bite']],
   start() { once = {}; P = { x: 0, y: 3, hp: 5, max: 5, sw: 0, arm: 0, armMax: 0, dodge: 0, magic: 0, charge: 0, hat: null, coat: null, wp: 'club', vx: 0, vy: 0, hurt: 0, bx: 0, by: 0, fx: false }; inv = ['bomb', 'match']; perks = []; floor = 0; kills = 0; turnN = 0; dead = 0; hits3 = 0; map = null; heroes = K.shuffle(HEROES.slice()).slice(0, 3); K.pickT = 0; phase = 'hero';
-    const q = new URLSearchParams(location.search), qp = q.get('perks'), qi = q.get('items'); if (qp) perks = qp === 'all' ? Object.keys(PERK) : qp.split(',').filter(p => PERK[p]); if (qi) inv = qi.split(',').filter(k => ITEM[k]).slice(0, 4); this.gear = q.get('gear');
+    const q = new URLSearchParams(location.search), qp = q.get('perks'), qi = q.get('items'); if (qp) perks = qp === 'all' ? Object.keys(PERK) : qp.split(',').filter(p => PERK[p]); if (qi) inv = qi.split(',').filter(k => ITEM[k]).slice(0, BAG); this.gear = q.get('gear');
     K.stats = () => ({ floor: floor + 1, kills, phase, wait: +(wait||0).toFixed(2), dead, fly: !!K.fly, st: K.state, perks: perks.join(' '), hat: P.hat, coat: P.coat, wp: P.wp }); },
   update(dt) {
     if (phase === 'hero') { K.pickT += dt; for (let i = 0; i < 3; i++) if (K.hit('' + (i + 1))) return hero(i); return; }
@@ -371,11 +373,11 @@ K.game({
     g.fillStyle = '#000'; g.fillRect(1066, 0, 220, H); K.line([[1068, -8], [1064, 260], [1070, 500], [1066, 730]], { w: 5 });
     txt('floor ' + (floor + 1), 1172, 40, 40, { c: lc, a: -.03 }); txt(Math.floor(K.score) + '', 1172, 78, 28);
     for (let i = 0; i < P.max; i++) spr('j_heart', 1096 + (i % 5) * 38, 114 + Math.floor(i / 5) * 40, i < P.hp ? 36 + (P.hp <= 2 ? 5 * Math.sin(K.rt * 10) : 0) : 26, { al: i < P.hp ? 1 : .18, fps: 5 });
-    for (let i = 0; i < 4; i++) { const y = 214 + i * 64, k = inv[i], on = aim === i; K.box(1104, y - 29, 132, 58, { c: on ? lc : k ? '#fff' : '#444', w: on ? 6 : 3, seed: i + 3 }); txt(i + 1 + '', 1122, y - 12, 20, { c: k ? '#fff' : '#555' }); if (k) { spr(ITEM[k].s, 1160, y, 44, { a: Math.sin(K.rt * 2 + i) * .08 }); txt(ITEM[k].n, 1208, y, 17, { body: true, max: 52 }); } }
+    for (let i = 0; i < BAG; i++) { const x = 1137 + (i % 2) * 70, y = 214 + (i >> 1) * 64, k = inv[i], on = aim === i; K.box(x - 32, y - 29, 64, 58, { c: on ? lc : k ? '#fff' : '#444', w: on ? 6 : 3, seed: i + 3 }); if (k) spr(ITEM[k].s, x + 3, y + 2, 42, { a: Math.sin(K.rt * 2 + i) * .08 }); txt(i + 1 + '', x - 20, y - 15, 20, { c: k ? '#fff' : '#555', out: '#000', ow: 5 }); }
     for (let i = 0; i < P.armMax; i++) K.line([[1092 + i * 26, 170], [1112 + i * 26, 170], [1110 + i * 26, 186], [1102 + i * 26, 192], [1094 + i * 26, 186]].map(q => [q[0], q[1] - 18 + (P.max > 5 ? 14 : 0)]), { close: true, fill: i < P.arm ? '#8fdcff' : '#000', c: '#8fdcff', w: 2.5, still: true });
     dress(1172, 650, 104, 'b_dude', worn({ sw: P.sw })); if (P.magic || P.charge) txt([P.magic ? 'sword ' + P.magic + '/3' : '', P.charge ? 'charged' : ''].filter(q => q).join('  '), 1172, 541, 17, { c: P.magic === 3 || P.charge ? '#c98bff' : '#8f7aa8', body: true, out: '#000' });
     tip = null; perks.forEach((p, i) => { const x = 1094 + (i % 6) * 28, y = 458 + Math.floor(i / 6) * 27, ov = Math.abs(K.m.x - x) < 14 && Math.abs(K.m.y - y) < 15; spr(PERK[p][0], x, y, ov ? 32 : 26, { al: (p === 'dragon' && once.dragon) || (p === 'medusa' && once.medusa) || (p === 'glass' && usedGlass) ? .35 : 1 }); if (p === 'dragon' && !once.dragon) txt('Q', x + 10, y + 10, 14, { c: '#ffd23c', out: '#000' }); if (ov) tip = PERK[p][1] + ': ' + PERK[p][2]; });
-    for (let i = 0; i < 4; i++) if (inv[i] && Math.abs(K.m.x - 1170) < 66 && Math.abs(K.m.y - (214 + i * 64)) < 29) tip = ITEM[inv[i]].n + ': ' + ITEM[inv[i]].d; if (K.btn('wait', 'wait', 1172, 676, 130, 44) && phase === 'you') { K.press('act'); done(); }
+    for (let i = 0; i < BAG; i++) if (inv[i] && Math.abs(K.m.x - 1137 - (i % 2) * 70) < 32 && Math.abs(K.m.y - (214 + (i >> 1) * 64)) < 29) tip = ITEM[inv[i]].n + ': ' + ITEM[inv[i]].d; if (K.btn('wait', 'wait', 1172, 676, 130, 44) && phase === 'you') { K.press('act'); done(); }
     // one line about what you point at, or the floor's hint
     const hx = Math.floor((K.m.x - OX) / T), hy = Math.floor((K.m.y - OY) / T), hu = inb(hx, hy) && us.find(u => u.x === hx && u.y === hy), hg = inb(hx, hy) && map[hy][hx].gear, me = hx === P.x && hy === P.y;
     for (const z of zaps) { const p = [z.a]; for (let i = 1; i < 6; i++) p.push([K.lerp(z.a[0], z.b[0], i / 6) + R(-18, 18), K.lerp(z.a[1], z.b[1], i / 6) + R(-18, 18)]); p.push(z.b); K.line(p, { c: '#ffe34a', w: 7 }); K.line(p, { c: '#fff', w: 3 }); }
@@ -386,7 +388,13 @@ K.game({
       choose.forEach((p, i) => { const u = K.back(K.pickT * 2.2 - i * .18), x = 270 + i * 370, y = 380 + (i === 1 ? -22 : 14) + (1 - u) * 500, ov = Math.abs(K.m.x - x) < 160 && Math.abs(K.m.y - y) < 190; g.save(); g.translate(x, y); g.rotate([-.03, .015, .035][i] * (ov ? 0 : 1)); g.scale(ov ? 1.05 : 1, ov ? 1.05 : 1); K.line([[-155, -180], [150, -186], [157, 175], [-148, 186]], { close: true, fill: ov ? '#1c1608' : '#000', c: ov ? lc : '#fff', w: 6, seed: i + 4, j: 5 }); const q = p.slot ? GEAR[p.slot][p.k] : PERK[p]; if (p.slot) dress(0, 26, 330, 'b_dude', worn({ [p.slot]: q[0] })); else spr(q[0], 0, -62, 150, { a: Math.sin(K.rt * 2 + i) * .07 }); txt(q[1], 0, 54, 32, { max: 280 }); K.wrap(q[2], 0, 98, 23, 262); g.restore(); if (K.btn('p' + i, 'take', x, y + 232, 120, 48) || (ov && K.m.ui)) { K.m.ui = false; take(i); } });
     }
   },
-  title(t) { spr('mob', 800, 370, 760, { al: .96, a: Math.sin(t * .5) * .008 }); const L = g.createLinearGradient(0, 0, 900, 0); L.addColorStop(0, 'rgba(0,0,0,.96)'); L.addColorStop(.45, 'rgba(0,0,0,.75)'); L.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = L; g.fillRect(0, 0, W, H); dress(1090, 700, 620, 'b_dude', { hat: 'greathelm', coat: 'plate_mail', wp: 'broadsword', fx: true, sw: .1 + .1 * Math.sin(t * 2) }); txt('madcrawl', 80, 92, 40, { al: 'left', c: '#fff', a: -.03 }); txt('One Floor', 72, 170, 112, { al: 'left', out: '#000', a: -.03 }); txt('Down', 110, 278, 136, { al: 'left', c: '#ffcf3a', out: '#000', a: -.03 });  },
+  // your own Madcrawl title screen: the mob huge and far back, the skulls, and one arm with the sword up
+  title(t) {
+    spr('t_mob', 900 + Math.sin(t * .22) * 16, 400 + Math.cos(t * .17) * 10, 1180, { al: .17, fx: true });
+    const G1 = g.createRadialGradient(1010, 200, 20, 1010, 200, 520); G1.addColorStop(0, 'rgba(90,200,200,.34)'); G1.addColorStop(1, 'rgba(90,200,200,0)'); g.fillStyle = G1; g.fillRect(0, 0, W, H);
+    const up = K.back(t * 1.6 - .3); spr('t_arm', 985, 744 + (1 - up) * 620 + Math.sin(t * 1.4) * 5, 700, { ay: 1, a: Math.sin(t * .9) * .018 }); spr('t_skulls', 1010, 736, 430, { ay: 1, fx: true });
+    spr('t_logo', 196, 66, 58, { a: -.03 }); txt('One Floor', 72, 170, 112, { al: 'left', out: '#000', a: -.03 }); txt('Down', 110, 278, 136, { al: 'left', c: '#ffcf3a', out: '#000', a: -.03 });
+  },
   // demo player
   bot(dt) {
     if (phase === 'hero') { if (K.pickT > (K.TEST ? .4 : 2)) hero(RI(0, 2)); return; } K.bt = (K.bt || 0) - dt; if (phase === 'pick') { if (K.pickT > (K.TEST ? .2 : 1.2)) take(0); return; } if (phase !== 'you' || dead || K.fly || K.bt > 0) return; K.bt = .22;
@@ -402,7 +410,7 @@ K.game({
 });
 const worn = o => Object.assign({ hat: P.hat && HAT[P.hat][0], coat: P.coat && COAT[P.coat][0], wp: P.wp && WEP[P.wp][0] }, o);
 function pickHero() {
-  const lc = LIGHT[0]; spr('mob', 640, 380, 900, { al: .16 }); txt('Who is going down?', 640, 46, 56, { a: -.02, out: '#000' });
+  const lc = LIGHT[0]; spr('t_mob', 640, 400, 1250, { al: .07 }); txt('Who is going down?', 640, 46, 56, { a: -.02, out: '#000' });
   heroes.forEach((h, i) => { const u = K.back(K.pickT * 2.2 - i * .16), x = 250 + i * 390, y = 404 + (i === 1 ? -8 : 10) + (1 - u) * 560, ov = Math.abs(K.m.x - x) < 176 && Math.abs(K.m.y - y) < 258; g.save(); g.translate(x, y); g.rotate(ov ? 0 : [-.02, .01, .025][i]); g.scale(ov ? 1.06 : 1.03, ov ? 1.06 : 1.03); K.line([[-172, -250], [168, -256], [176, 246], [-166, 256]], { close: true, fill: ov ? '#1c1608' : '#000', c: ov ? lc : '#fff', w: 6, seed: i + 7, j: 5 }); dress(-10, 24, 430, 'b_dude', { hat: HAT[h[1]][0], coat: COAT[h[2]][0], wp: WEP[h[3]][0], ph: i, sw: ov ? .25 + .25 * Math.sin(K.rt * 7) : 0 }); txt(h[0], 0, 62, 36, { c: lc, max: 310 }); let yy = 100; for (const q of [HAT[h[1]], COAT[h[2]], WEP[h[3]]]) yy += K.wrap(q[2], 0, yy, 21, 306) + 9; g.restore(); if (ov && K.m.ui && K.state === 'play') { K.m.ui = false; hero(i); } });
 }
 function drawGear(e, x, y) { const n = PRE[e.slot] + GEAR[e.slot][e.k][0], b = 5 * Math.sin(K.rt * 3 + x), X = e.vx, Y = e.vy - Math.sin((e.t || 0) * 3.14) * 70; K.circ(X, py(y) + 26, 24, { c: '#ffd23c', w: 3 }); if (e.slot === 'wp') spr(n, X, Y + b, 62, { a: .5 + (e.t || 0) * 9 }); else { g.save(); g.translate(X, Y + b); g.rotate((e.t || 0) * 9); spr(n, 0, 0, 165, { ay: e.slot === 'hat' ? .47 : .74, f: 0 }); g.restore(); } }

@@ -16,11 +16,18 @@ const FOE = {   // hp, speed, radius, points
   horse: { hp: 8, v: 300, r: 44, pts: 100 }, cuphead: { hp: 55, v: 60, r: 66, pts: 1500, boss: 1 }, mecha: { hp: 70, v: 50, r: 70, pts: 3000, boss: 1 }
 };
 const WAVES = [{ dino: 6 }, { dino: 6, knight: 3 }, { galaga: 7, dino: 4 }, { toaster: 4, knight: 4, dino: 4 }, { cuphead: 1, dino: 4 }, { horse: 3, galaga: 8, knight: 3 }, { dino: 10, toaster: 4, galaga: 4 }, { knight: 8, horse: 4, galaga: 5 }, { toaster: 5, galaga: 8, dino: 8 }, { mecha: 1, knight: 3, galaga: 3 }];
-let tally = {}, P, es, my, bl, drops, wave, queue, qt, gun, nextGun, swapT, hearts, phase, pt, msg, kills, bt, used;
-function roll(not) { const L = Object.keys(GUN).filter(k => k !== not && (!GUN[k].rare || R() < .35)); return pick(L); }
+const UP = {
+  long: { n: 'Slow wheel', d: 'You keep each gun two seconds longer.', s: 'clock', max: 2 }, peek: { n: 'Loaded wheel', d: 'The nuke comes up as often as any other gun.', s: 'g_nuke' },
+  hot: { n: 'Fresh barrel', d: 'For two seconds after a swap you shoot twice as fast.', s: 'sp_flame' }, dash: { n: 'Quick feet', d: 'Your dash is ready again in half the time.', s: 'sp_smokek' },
+  dmg: { n: 'Bigger bullets', d: 'Every gun hits a quarter harder.', s: 'redbullet', max: 2 }, heart: { n: 'Spare hearts', d: 'All your hearts back, and one more.', s: 'j_heart', now() { top++; hearts = top; } },
+  blast: { n: 'Parting gift', d: 'Swapping guns blows up everything close to you.', s: 'i_bomb_on' }, back: { n: 'Eyes in the back', d: 'You also shoot one weak bullet behind you.', s: 'eye' }
+}, SW = () => SWAP + K.has('long') * 2;
+let top, tally = {}, P, es, my, bl, drops, wave, queue, qt, gun, nextGun, swapT, hearts, phase, pt, msg, kills, bt, used;
+function roll(not) { const L = Object.keys(GUN).filter(k => k !== not && (!GUN[k].rare || K.has('peek') || R() < .35)); return pick(L); }
 function shoot() {
-  const G = GUN[gun]; if (P.cd > 0) return; P.cd = G.cd; P.kick = 1; K.snd(gun === 'shotgun' ? 'shotgun' : gun === 'crossbow' ? 'bow' : gun === 'nuke' ? 'missile' : gun === 'tennis' ? 'boing' : 'pistol', gun === 'minigun' ? .25 : .5);
-  for (const s of G.sp) { const a = P.a + s + (G.jit ? R(-G.jit, G.jit) : 0); my.push({ x: P.x + Math.cos(a) * 30, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * G.v, vy: Math.sin(a) * G.v, dm: G.dm, r: G.big ? 16 : gun === 'nuke' ? 20 : 8, l: G.life || 2.5, b: G.bounce || 0, pierce: G.pierce, home: G.home, boom: G.boom, push: G.push, hit: [], k: gun }); }
+  const G = GUN[gun]; if (P.cd > 0) return; P.cd = G.cd * (K.has('hot') && SW() - swapT < 2 ? .5 : 1); P.kick = 1; K.snd(gun === 'shotgun' ? 'shotgun' : gun === 'crossbow' ? 'bow' : gun === 'nuke' ? 'missile' : gun === 'tennis' ? 'boing' : 'pistol', gun === 'minigun' ? .25 : .5);
+  for (const s of G.sp) { const a = P.a + s + (G.jit ? R(-G.jit, G.jit) : 0); my.push({ x: P.x + Math.cos(a) * 30, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * G.v, vy: Math.sin(a) * G.v, dm: G.dm * (1 + K.has('dmg') * .25), r: G.big ? 16 : gun === 'nuke' ? 20 : 8, l: G.life || 2.5, b: G.bounce || 0, pierce: G.pierce, home: G.home, boom: G.boom, push: G.push, hit: [], k: gun }); }
+  if (K.has('back')) my.push({ x: P.x, y: P.y, vx: -Math.cos(P.a) * 800, vy: -Math.sin(P.a) * 800, dm: Math.min(1, G.dm * .5), r: 7, l: 1, b: 0, hit: [], k: 'pistol' });
   if (gun === 'shotgun') { P.vx -= Math.cos(P.a) * 260; P.vy -= Math.sin(P.a) * 260; }
 }
 function spawn(k) {
@@ -36,23 +43,24 @@ function aimAt(e, v) { const d = Math.hypot(P.x - e.x, P.y - e.y), t = d / v * .
 function hurtMe(src) { if (P.inv > 0) return; hearts--; tally[src] = (tally[src] || 0) + 1; P.inv = 1.4; K.shake(.6); K.stop(.1); K.snd('pain', .9); K.burst(P.x, P.y, 16, ['#ff3b2a', '#fff'], { v: 380 }); bl = bl.filter(b => Math.hypot(b.x - P.x, b.y - P.y) > 140); if (hearts <= 0) { phase = 'dead'; pt = 0; K.slow(.3, 1); } }
 function kill(e) { e.dead = 1; kills++; K.score += FOE[e.k].pts; K.boom(e.x, e.y, FOE[e.k].boss ? 160 : 50); if (R() < .07 || FOE[e.k].boss) drops.push({ x: e.x, y: e.y, t: 0 }); }
 K.game({
-  id: 'roulette', tag: 'You do not get to keep the gun.', name: 'Gun Roulette', font: 'Dirty', hot: '#ffe23c', music: 'm_body', stick: true, touchAct: 'fire',
+  id: 'roulette', up: UP, tag: 'You do not get to keep the gun.', name: 'Gun Roulette', font: 'Dirty', hot: '#ffe23c', music: 'm_body', stick: true, touchAct: 'fire',
+  at: () => [P.x, P.y],
   sprites: ['soul', 'dino', 'knight', 'knighter', 'lance', 'galaga', 'toaster', 'horse', 'cuphead', 'z_mecha', 'mecha_face', 'p_heal', 'j_heart', 'redbullet', 'tennis_ball', 'missile', ...Object.values(GUN).map(q => q.s)],
   how: [['arrows', 'move'], ['mouse', 'aim. Hold the button, or space, to shoot'], ['E or right click', 'dash through trouble'], ['the wheel', 'swaps your gun every ' + SWAP + ' seconds. It shows the next one'], ['nuke', 'is big. Do not fire it at your feet']],
-  start() { P = { x: 640, y: 420, vx: 0, vy: 0, a: 0, cd: 0, kick: 0, inv: 1, dcd: 0, dash: 0 }; es = []; my = []; bl = []; drops = []; wave = 0; hearts = 6; kills = 0; bt = 0; used = {}; gun = 'pistol'; nextGun = roll(gun); swapT = SWAP; phase = 'fight'; pt = 0; startWave(); tally = {}; K.stats = () => Object.assign({ wave: wave + 1, hearts, kills }, tally); },
+  start() { P = { x: 640, y: 420, vx: 0, vy: 0, a: 0, cd: 0, kick: 0, inv: 1, dcd: 0, dash: 0 }; es = []; my = []; bl = []; drops = []; wave = 0; hearts = 6; top = 6; kills = 0; bt = 0; used = {}; gun = 'pistol'; nextGun = roll(gun); swapT = SWAP; phase = 'fight'; pt = 0; startWave(); tally = {}; K.stats = () => Object.assign({ wave: wave + 1, hearts, kills }, tally); },
   update(dt) {
     pt += dt; if (msg) msg.t += dt;
     if (phase === 'dead') { if (pt > 1.4) K.over({ title: 'Out of luck', line: 'Wave ' + (wave + 1) + '. You were holding the ' + GUN[gun].n.toLowerCase() + ' at the end.', tip: 'look at the wheel. Move in close before the shotgun comes up, and back off before the nuke does.' }); return; }
-    if (phase === 'between') { if (pt > 2) { wave++; if (wave >= WAVES.length) { K.score += hearts * 600; return K.over({ win: true, title: 'House always loses', line: 'Ten waves, ' + kills + ' kills, and ' + Object.keys(used).length + ' different guns.' }); } startWave(); } }
+    if (phase === 'between') { if (pt > 2) { wave++; if (wave >= WAVES.length) { K.score += hearts * 600; return K.over({ win: true, title: 'House always loses', line: 'Ten waves, ' + kills + ' kills, and ' + Object.keys(used).length + ' different guns.' }); } if (wave % 2 === 0) return K.offer('Wave ' + (wave + 1) + ' next. Take one thing', startWave); startWave(); } }
     // gun swaps
-    swapT -= dt; if (swapT <= 0) { gun = nextGun; nextGun = roll(gun); swapT = SWAP; used[gun] = 1; K.snd('metal', .7); K.ring(P.x, P.y, 80, '#ffe23c'); K.pop(GUN[gun].n, P.x, P.y - 60, '#ffe23c', 34); }
+    swapT -= dt; if (swapT <= 0) { gun = nextGun; nextGun = roll(gun); swapT = SW(); used[gun] = 1; if (K.has('blast')) { K.ring(P.x, P.y, 170, '#ff7a1a', .4, 12); K.shake(.3); for (const e of es) if (!e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 170 + FOE[e.k].r) { e.hp -= 3; e.hurt = .1; if (e.hp <= 0) kill(e); } es = es.filter(e => !e.dead); bl = bl.filter(b => Math.hypot(b.x - P.x, b.y - P.y) > 170); } K.snd('metal', .7); K.ring(P.x, P.y, 80, '#ffe23c'); K.pop(GUN[gun].n, P.x, P.y - 60, '#ffe23c', 34); }
     // you
-    const v = K.mv(); P.dcd -= dt; P.dash -= dt; if ((K.hit('e') || K.m.rhit || K.BOT && P.wantDash) && P.dcd <= 0 && (v.x || v.y)) { P.dcd = 1.1; P.dash = .22; P.inv = Math.max(P.inv, .26); const l = Math.hypot(v.x, v.y); P.vx = v.x / l * 950; P.vy = v.y / l * 950; K.snd('swish', .7); K.ring(P.x, P.y, 50, '#ffe23c'); } P.wantDash = 0;
+    const v = K.mv(); P.dcd -= dt; P.dash -= dt; if ((K.hit('e') || K.m.rhit || K.BOT && P.wantDash) && P.dcd <= 0 && (v.x || v.y)) { P.dcd = K.has('dash') ? .55 : 1.1; P.dash = .22; P.inv = Math.max(P.inv, .26); const l = Math.hypot(v.x, v.y); P.vx = v.x / l * 950; P.vy = v.y / l * 950; K.snd('swish', .7); K.ring(P.x, P.y, 50, '#ffe23c'); } P.wantDash = 0;
     if (P.dash <= 0) { P.vx = K.ease(P.vx, v.x * 330, 12, dt); P.vy = K.ease(P.vy, v.y * 330, 12, dt); } P.x = K.clamp(P.x + P.vx * dt, c[0] + 20, c[0] + c[2] - 20); P.y = K.clamp(P.y + P.vy * dt, c[1] + 20, c[1] + c[3] - 20);
     if (!K.BOT) P.a = Math.atan2(K.m.y - P.y, K.m.x - P.x); P.cd -= dt; P.kick = K.ease(P.kick, 0, 14, dt); P.inv -= dt;
     if ((K.m.down || K.key('act') || K.BOT && P.fire) && phase === 'fight') shoot();
     // waves
-    if (phase === 'fight') { qt -= dt; if (queue.length && qt <= 0) { spawn(queue.shift()); qt = R(.5, 1.1) * (1 - wave * .04); } if (!queue.length && !es.length) { phase = 'between'; pt = 0; K.snd('powerup', .6); msg = { s: 'Wave ' + (wave + 1) + ' clear', t: 0 }; hearts = Math.min(6, hearts + 1); } }
+    if (phase === 'fight') { qt -= dt; if (queue.length && qt <= 0) { spawn(queue.shift()); qt = R(.5, 1.1) * (1 - wave * .04); } if (!queue.length && !es.length) { phase = 'between'; pt = 0; K.snd('powerup', .6); msg = { s: 'Wave ' + (wave + 1) + ' clear', t: 0 }; hearts = Math.min(top, hearts + 1); } }
     // enemies
     for (const e of es) {
       const F = FOE[e.k]; e.hurt = Math.max(0, e.hurt - dt); e.t -= dt; const toP = Math.atan2(P.y - e.y, P.x - e.x), d = Math.hypot(P.x - e.x, P.y - e.y);
@@ -76,7 +84,7 @@ K.game({
     }
     my = my.filter(b => !b.done); es = es.filter(e => !e.dead);
     for (const b of bl) { b.x += b.vx * dt; b.y += b.vy * dt; if (Math.hypot(b.x - P.x, b.y - P.y) < b.r + 6) { b.done = 1; hurtMe(b.from || 'shot'); } if (b.x < c[0] - 60 || b.x > c[0] + c[2] + 60 || b.y < c[1] - 60 || b.y > c[1] + c[3] + 60) b.done = 1; } bl = bl.filter(b => !b.done);
-    for (const d of drops) { d.t += dt; if (Math.hypot(d.x - P.x, d.y - P.y) < 40) { d.got = 1; hearts = Math.min(6, hearts + 1); K.snd('powerup', .7); K.pop('+1', P.x, P.y - 50, '#ff6ad5'); } } drops = drops.filter(d => !d.got && d.t < 8);
+    for (const d of drops) { d.t += dt; if (Math.hypot(d.x - P.x, d.y - P.y) < 40) { d.got = 1; hearts = Math.min(top, hearts + 1); K.snd('powerup', .7); K.pop('+1', P.x, P.y - 50, '#ff6ad5'); } } drops = drops.filter(d => !d.got && d.t < 8);
   },
   draw() {
     g.globalAlpha = .14; g.fillStyle = '#ffe23c'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; const V = g.createRadialGradient(640, 380, 200, 640, 380, 760); V.addColorStop(0, 'rgba(0,0,0,0)'); V.addColorStop(1, 'rgba(0,0,0,.85)'); g.fillStyle = V; g.fillRect(0, 0, W, H);
@@ -90,7 +98,7 @@ K.game({
     if (!(P.inv > 0 && P.dash <= 0 && Math.floor(K.rt * 18) % 2) && phase !== 'dead') { spr('soul', P.x, P.y - 6, 54, { mul: '#ffe23c', fps: 9 }); const l = Math.cos(P.a) < 0; g.save(); g.translate(P.x + Math.cos(P.a) * (28 - P.kick * 10), P.y + Math.sin(P.a) * (28 - P.kick * 10)); g.rotate(P.a); g.scale(1, l ? -1 : 1); spr(GUN[gun].s, 0, 0, gun === 'nuke' || gun === 'minigun' ? 36 : 28); g.restore(); }
     K.drawFx();
     // the wheel
-    const u = swapT / SWAP; K.circ(1215, 190, 52, { c: '#fff', w: 4, fill: '#000' }); g.strokeStyle = '#ffe23c'; g.lineWidth = 8; g.beginPath(); g.arc(1215, 190, 44, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); g.stroke(); spr(GUN[gun].s, 1215, 190, 40); txt(GUN[gun].n, 1215, 260, 20, { body: true, max: 120 });
+    const u = swapT / SW(); K.circ(1215, 190, 52, { c: '#fff', w: 4, fill: '#000' }); g.strokeStyle = '#ffe23c'; g.lineWidth = 8; g.beginPath(); g.arc(1215, 190, 44, -Math.PI / 2, -Math.PI / 2 + 6.283 * u); g.stroke(); spr(GUN[gun].s, 1215, 190, 40); txt(GUN[gun].n, 1215, 260, 20, { body: true, max: 120 });
     txt('next', 1215, 310, 18, { body: true, c: '#aaa' }); spr(GUN[nextGun].s, 1215, 350, swapT < 2 ? 40 + 6 * Math.sin(K.rt * 20) : 32, { al: swapT < 2 ? 1 : .6 }); txt(GUN[nextGun].n, 1215, 390, 18, { body: true, c: swapT < 2 ? '#ffe23c' : '#aaa', max: 120 }); if (swapT < 2) txt(Math.ceil(swapT) + '', 1215, 430, 34, { c: '#ffe23c' });
     txt('wave ' + (wave + 1) + ' of 10', 110, 50, 32, { al: 'left', c: '#ffe23c', a: -.02 }); for (let i = 0; i < 6; i++) spr('j_heart', 400 + i * 40, 48, 36, { al: i < hearts ? 1 : .18, fps: 5 }); txt(Math.floor(K.score) + '', 1160, 50, 32, { al: 'right' });
     if (msg && msg.t < 2.5) txt(msg.s, 640, 380, 48, { out: '#000', alpha: Math.min(1, 2.5 - msg.t), c: '#ffe23c' });

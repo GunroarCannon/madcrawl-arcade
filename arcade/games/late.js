@@ -8,23 +8,45 @@ const OF = {}; for (const k in NEED) for (const c of NEED[k].split(' ')) OF[c] =
 const ACT = { run: 'A free step.', help: 'Someone takes the closest monster away.', kick: 'Kicks every monster next to you back to sleep for 2 steps.', talk: 'Turns over the four cards around you.', ignore: 'The next monster that gets you is ignored.' };
 const RUDE = ['mock', 'scorn', 'fight'];
 const DAYS = [{ c: 7, r: 5, m: 4, steps: 24 }, { c: 8, r: 5, m: 6, steps: 28 }, { c: 8, r: 6, m: 8, steps: 33 }, { c: 9, r: 6, m: 10, steps: 37 }, { c: 9, r: 6, m: 12, steps: 39 }];
-let D, grid, P, door, got, mons, steps, day, lives, phase, pt, msg, free, shield, cw, ch, ox, oy, bt, caughtN, lateN;
+const UP = {
+  early: { n: 'Early alarm', d: 'Four more steps every morning.', s: 'j_clock', max: 3 }, skull: { n: 'Headphones', d: 'The first monster that gets you each morning is ignored.', s: 'card_ignore' }, slow: { n: 'Lullaby', d: 'Awake monsters sleep two steps longer before they follow.', s: 'card_loop' },
+  ask: { n: 'Nosy', d: 'Every morning starts with one monster already found.', s: 'card_talk', max: 2 }, heart: { n: 'Spare heart', d: 'A heart back, and room for one more.', s: 'j_heart', max: 2, now() { top++; lives = Math.min(top, lives + 2); } }, tidy: { n: 'Laid out clothes', d: 'Your clothes are face up from the start.', s: 'card_hoodie' }
+};
+let mornings = 0, unfair = 0, top, D, grid, P, door, got, mons, steps, day, lives, phase, pt, msg, free, shield, cw, ch, ox, oy, bt, caughtN, lateN;
 const inb = (x, y) => x >= 0 && y >= 0 && x < D.c && y < D.r;
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], N4 = N8.slice(0, 4);
 const cell = (x, y) => grid[y][x], cx = x => ox + x * cw + cw / 2, cy = y => oy + y * ch + ch / 2;
-function build() {
+// Deals a morning, then walks it in its head the way a careful person would: only onto cards the numbers prove are safe.
+// If that walk cannot finish in time the morning is dealt again, so you never have to guess.
+function build() { let best = null, bs = -1e9; for (let i = 0; i < 220; i++) { deal(); const s = solve(); if (s > bs) { bs = s; best = grid; } if (s >= 3) break; } grid = best; mornings++; if (bs < 0) unfair++; phase = 'walk'; pt = 0; msg = { s: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][day] + '. Get dressed, eat, drink, go', t: 0 }; }
+function deal() {
   D = DAYS[day]; cw = Math.min(120, 1000 / D.c); ch = Math.min(112, 560 / D.r); ox = 640 - D.c * cw / 2; oy = 120;
-  P = { x: 0, y: Math.floor(D.r / 2), vx: 0, vy: 0 }; door = { x: D.c - 1, y: Math.floor(D.r / 2) }; got = {}; mons = []; steps = D.steps; free = 0; shield = 0;
+  P = { x: 0, y: Math.floor(D.r / 2), vx: 0, vy: 0 }; door = { x: D.c - 1, y: Math.floor(D.r / 2) }; got = {}; mons = []; steps = D.steps + K.has('early') * 4 - K.hard; free = 0; shield = K.has('skull');
   const safe = (x, y) => Math.abs(x - P.x) <= 1 && Math.abs(y - P.y) <= 1 || x === door.x && y === door.y;
   grid = Array.from({ length: D.r }, (_, y) => Array.from({ length: D.c }, (_, x) => ({ k: null, open: 0, mon: 0, x, y })));
   const spots = K.shuffle(grid.flat().filter(c => !safe(c.x, c.y)));
-  for (let i = 0; i < D.m; i++) spots.pop().mon = RI(1, 7);
-  const rest = spots; for (const need of ['clothes', 'food', 'drink']) for (let i = 0; i < 2; i++) { const c = rest.pop(); if (c) c.k = pick(NEED[need].split(' ')); }
-  for (const c of grid.flat()) if (!c.k && !c.mon) c.k = R() < .28 ? pick(Object.keys(ACT)) : R() < .2 ? pick(RUDE) : pick(['greet', 'pet', 'videogames', 'loop']);
-  cell(P.x, P.y).k = 'bed'; cell(P.x, P.y).used = 1; cell(door.x, door.y).used = 1; show(P.x, P.y); cell(door.x, door.y).k = 'door'; phase = 'walk'; pt = 0; msg = { s: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][day] + '. Get dressed, eat, drink, go', t: 0 };
+  for (let i = 0; i < D.m; i++) { const c = spots.pop(); c.mon = RI(1, 7); if (i < K.has('ask')) c.open = c.peek = 1; }
+  for (const need of ['clothes', 'food', 'drink']) for (let i = 0; i < 2; i++) { const c = spots.pop(); if (c) { c.k = pick(NEED[need].split(' ')); c.tidy = need === 'clothes' && K.has('tidy'); } }
+  for (const c of grid.flat()) if (!c.k && !c.mon) c.k = R() < .28 ? pick(Object.keys(ACT)) : R() < .2 && !safe(c.x, c.y) ? pick(RUDE) : pick(['greet', 'pet', 'videogames', 'loop']);
+  cell(P.x, P.y).k = 'bed'; cell(P.x, P.y).used = 1; cell(door.x, door.y).used = 1; cell(door.x, door.y).k = 'door'; show(P.x, P.y); for (const c of grid.flat()) if (RUDE.includes(c.k) || c.tidy) show(c.x, c.y);   // rude cards are face up, so waking something is your own doing
+}
+const near8 = (c, G2) => N8.filter(([i, j]) => inb(c.x + i, c.y + j)).map(([i, j]) => G2[c.y + j][c.x + i]);
+function proven(G2) {   // which hidden cards the open numbers prove safe (1) or monster (2)
+  const mark = new Map(), clues = G2.flat().filter(c => c.open && !c.mon && c.k !== 'door').map(c => ({ n: count(c.x, c.y), nb: near8(c, G2) }));
+  for (let ch = 1; ch;) { ch = 0; for (const q of clues) { let left = q.n; const un = []; for (const o of q.nb) { if (o.mon && o.open || mark.get(o) === 2) left--; else if (!o.open && !mark.has(o)) un.push(o); } if (!un.length) continue; if (left === 0 || left === un.length) { for (const o of un) mark.set(o, left ? 2 : 1); ch = 1; } } }
+  return mark;
+}
+function solve() {   // steps to spare at the end of a walk with no guesses, or less than nothing
+  const keep = grid, G2 = grid = grid.map(r => r.map(c => ({ ...c }))); let at = cell(P.x, P.y), left = steps; const have = {}, done = () => have.clothes && have.food && have.drink; let out = -99;
+  for (let k = 0; k < 80; k++) {
+    const mark = proven(G2), ok = c => c.mon ? 0 : c.open ? !(RUDE.includes(c.k) && !c.trod && count(c.x, c.y)) : mark.get(c) === 1, D2 = new Map([[at, 0]]), q = [at]; let goal = null, gs = 1e9;
+    for (let i = 0; i < q.length; i++) { const c = q[i], d = D2.get(c); if (c !== at) { const want = done() ? c.k === 'door' && c.x === door.x ? 0 : 99 : c.open ? OF[c.k] && !have[OF[c.k]] ? -3 : 99 : c.k === 'door' ? 99 : Math.abs(c.x - door.x) * .2; if (want < 99 && d + want < gs) { gs = d + want; goal = c; } } for (const [a, b] of N4) if (inb(c.x + a, c.y + b)) { const o = G2[c.y + b][c.x + a]; if (!D2.has(o) && (ok(o) || done() && o.x === door.x && o.y === door.y)) { D2.set(o, d + 1); q.push(o); } } }
+    if (!goal) break; left -= D2.get(goal); at = goal; if (done() && goal.x === door.x && goal.y === door.y) { out = left; break; } show(goal.x, goal.y); goal.trod = 1; if (OF[goal.k]) have[OF[goal.k]] = 1;
+  }
+  grid = keep; return out;
 }
 const count = (x, y) => N8.filter(([i, j]) => inb(x + i, y + j) && cell(x + i, y + j).mon && !cell(x + i, y + j).gone && !mons.some(m => m.c === cell(x + i, y + j))).length;
-function wake(c) { if (c.gone || mons.some(m => m.c === c)) return; c.open = 1; mons.push({ c, x: c.x, y: c.y, vx: cx(c.x), vy: cy(c.y), sleep: 1, tick: 1, id: c.mon }); K.snd('l_mon' + pick([1, 2, 3, 5]), .7); }
+function wake(c) { if (c.gone || mons.some(m => m.c === c)) return; c.open = 1; mons.push({ c, x: c.x, y: c.y, vx: cx(c.x), vy: cy(c.y), sleep: 1 + K.has('slow') * 2, tick: 1, id: c.mon }); K.snd('l_mon' + pick([1, 2, 3, 5]), .7); }
 function caught(m) { if (shield) { shield = 0; K.pop('ignored', cx(P.x), cy(P.y) - 40, '#9dff5a', 30); m.c.gone = 1; m.c.open = 1; return; } lives--; caughtN++; K.shake(.6); K.snd('l_scream3', .7); K.pop('caught', cx(P.x), cy(P.y) - 40, '#ff4d6d', 40); m.c.gone = 1; m.c.open = 1; K.burst(m.vx, m.vy, 14, '#ff4d6d'); if (lives <= 0) { phase = 'dead'; pt = 0; } }
 function show(x, y) {
   const c = cell(x, y); if (c.open) return; c.open = 1; if (c.mon) return;
@@ -52,15 +74,15 @@ function step(dx, dy) {
   if (phase === 'walk' && steps <= 0) { lives--; lateN++; K.snd('trombone', .8); msg = { s: 'Late. That costs a heart', t: 0 }; if (lives <= 0) { phase = 'dead'; pt = 0; } else { phase = 'retry'; pt = 0; } }
 }
 K.game({
-  id: 'late', tag: 'Dressed, fed, out the door. Before the clock goes.', name: 'Late Again', font: 'Sketch', hot: '#ffd23c', music: 'm_loop',
+  id: 'late', up: UP, turns: true, tag: 'Dressed, fed, out the door. Before the clock goes.', name: 'Late Again', font: 'Sketch', hot: '#ffd23c', music: 'm_loop',
   sprites: ['board', 'little_kid', 'j_heart', 'j_clock', 'door', ...Object.keys(OF).map(k => 'card_' + k), ...Object.keys(ACT).map(k => 'card_' + k), ...RUDE.map(k => 'card_' + k), 'card_greet', 'card_pet', 'card_videogames', 'card_loop', ...[1, 2, 3, 4, 5, 6, 7].map(i => 'card_monster' + i)],
-  how: [['arrows', 'step. Each card you step on turns over'], ['find', 'clothes, food and a drink, then the door'], ['numbers', 'say how many monsters hide next to that card'], ['rude cards', 'wake up whatever is next to them']],
-  start() { day = 0; lives = 3; bt = 0; caughtN = 0; lateN = 0; build(); K.stats = () => ({ day: day + 1, lives, caught: caughtN, late: lateN, steps }); },
+  how: [['arrows', 'step. Each card you step on turns over'], ['find', 'clothes, food and a drink, then the door. It can always be done without guessing'], ['numbers', 'say how many monsters hide next to that card'], ['rude cards', 'lie face up. Step on one and its neighbours wake']],
+  start() { day = 0; lives = 3; top = 3; mornings = unfair = 0; bt = 0; caughtN = 0; lateN = 0; build(); K.stats = () => ({ day: day + 1, lives, caught: caughtN, late: lateN, steps, mornings, unfair }); },
   update(dt) {
     pt += dt; if (msg) msg.t += dt; P.vx = K.ease(P.vx || cx(P.x), cx(P.x), 14, dt); P.vy = K.ease(P.vy || cy(P.y), cy(P.y), 14, dt); for (const m of mons) { m.vx = K.ease(m.vx, cx(m.x), 10, dt); m.vy = K.ease(m.vy, cy(m.y), 10, dt); }
     if (phase === 'dead' && pt > 1.4) return K.over({ title: 'Stayed in bed', line: (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][day]) + '. Caught ' + caughtN + ' times, late ' + lateN + ' times.', tip: 'a 0 means everything around it is safe. Walk the zeros, and stay off the rude cards.' });
     if (phase === 'retry' && pt > 1.4) return build();
-    if (phase === 'out' && pt > 1.4) { day++; if (day >= DAYS.length) { K.score += lives * 500; return K.over({ win: true, title: 'On time', line: 'Five mornings in a row, dressed and fed. Nobody believes it.' }); } lives = Math.min(3, lives + 1); return build(); }
+    if (phase === 'out' && pt > 1.4) { day++; if (day >= DAYS.length) { K.score += lives * 500; return K.over({ win: true, title: 'On time', line: 'Five mornings in a row, dressed and fed. Nobody believes it.' }); } lives = Math.min(top, lives + 1); return K.offer('You made it. Tonight, take one thing', build); }
     if (phase !== 'walk' || K.BOT) return;
     if (K.hit('left')) step(-1, 0); else if (K.hit('right')) step(1, 0); else if (K.hit('up')) step(0, -1); else if (K.hit('down')) step(0, 1);
     if (K.m.hit) { const x = Math.floor((K.m.x - ox) / cw), y = Math.floor((K.m.y - oy) / ch); if (inb(x, y) && dist({ x, y }, P) === 1) step(x - P.x, y - P.y); }

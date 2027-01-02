@@ -68,6 +68,7 @@ function uni(e, dt, d, a) {
 function sign(i) { const d = offer[i]; if (!d) return; deals.push(d); K.snd('l_ah', .8); K.shake(.2); if (d === 'glass') { P.max = 2; P.hp = Math.min(P.hp, 2); } if (d === 'health') { P.max += 2; P.hp = P.max; } wave++; startWave(); }
 K.game({
   id: 'unicorn', tag: '', name: 'Unicorn Blood Sacrifice', font: 'Sketch', hot: '#ff3a2a', music: 'm_uni', stick: true,
+  at: () => [P.x, P.y],
   sprites: ['the_knight', 'ci_battle', 'logo_unicorn', 'i_cooked_meat', 'j_heart', 'fx_center_bite', 'rat_bite', 'i_bone', 'sp_fire', 'contract1', 'contract2', 'contract3', 'contract4', 'orb', ...Object.keys(DEAL).map(d => 'ci_' + d), ...Object.keys(FOE).filter(k => k !== 'unicorn'), ...['beat', 'exit', 'float', 'open', 'out', 'out_loop'].map(k => 'uni_' + k)],
   how: [['mouse', 'throws the axe around. Faster hits harder'], ['hold click', 'to spin until you run out of breath'], ['w a s d', 'run']],
   start() { P = { x: 640, y: 380, hp: 5, max: 5, inv: 1, kx: 0, ky: 0, fx: false }; ax = { a: 0, w: 0, r: 120, x: 760, y: 380, v: 0 }; foes = []; shots = []; drops = []; deals = []; wave = 0; dead = 0; killsN = 0; breath = 1; boss = null; blood = document.createElement('canvas'); blood.width = W; blood.height = H; bg = blood.getContext('2d'); startWave(); },
