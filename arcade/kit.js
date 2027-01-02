@@ -129,7 +129,7 @@ function playMusic(n) {
 
 // ---------- input ----------
 const keys = {}, hit = {}; const m = K.m = { x: W / 2, y: H / 2, down: false, hit: false, up: false, rhit: false, moved: 0 };
-const map = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'act', Enter: 'ok', Escape: 'esc', KeyP: 'esc', KeyR: 'retry', KeyM: 'mute', KeyE: 'e', KeyQ: 'q', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8' };
+const map = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'act', Enter: 'ok', Escape: 'esc', KeyP: 'esc', KeyR: 'retry', KeyM: 'mute', KeyE: 'e', KeyQ: 'q', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit0: '0' };
 addEventListener('keydown', e => { const k = map[e.code]; if (!k) return; e.preventDefault(); if (!keys[k]) hit[k] = true; keys[k] = true; audio(); });
 addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; m.down = false; if (K.state === 'play' && !BOT && !TEST) K.state = 'pause'; });
@@ -253,18 +253,21 @@ function slider(k, label, y, a, b) {
 // A game lists its upgrades as up: { id: { n: name, d: what it does, s: sprite, max: how many you can hold, now() {} } },
 // calls K.offer(heading, then) between stages, and asks K.has('id') how many it holds.
 K.up = {}; let choice = null; K.has = k => K.up[k] || 0;
-K.offer = (head, then) => {
+// skip: a label for turning all three down, for games that let you (the Godot app reads it from K.ui().choice.skip)
+K.offer = (head, then, skip) => {
   const list = G.up, left = K.shuffle(Object.keys(list).filter(k => (K.up[k] || 0) < (list[k].max || 1))).slice(0, 3);
   if (!left.length || K.state !== 'play') return then && then();
-  choice = { list, left, head, then, t: 0, sel: -1 }; K.state = 'choose'; K.snd('swish2', .6);
+  choice = { list, left, head, then, t: 0, sel: -1, skip: skip || '' }; K.state = 'choose'; K.snd('swish2', .6);
 };
+K.skip = () => { if (K.state !== 'choose' || !choice.skip || choice.t < .3) return; const c = choice; choice = null; K.state = 'play'; K.snd('no', .6); if (c.then) c.then(); };
 K.take = i => {
   if (K.state !== 'choose' || choice.t < .3 || !choice.left[i]) return; const c = choice, k = c.left[i], u = c.list[k];
   K.up[k] = (K.up[k] || 0) + 1; (K.took = K.took || []).push(k); choice = null; K.state = 'play'; K.snd('item', .9); if (u.now) u.now(); if (c.then) c.then(); K.pop(u.n, 640, 300, G.hot, 46);
 };
 function choosing(dt) {
-  const c = choice, n = c.left.length; c.t += dt; if (BOT) { if (c.t > (TEST ? .31 : 1.4)) K.take(K.RI(0, n - 1)); return; }
+  const c = choice, n = c.left.length; c.t += dt; if (BOT) { if (c.t > (TEST ? .31 : 1.4)) { const i = G.botPick ? G.botPick(c.left, c.list) : K.RI(0, n - 1); i < 0 && c.skip ? K.skip() : K.take(Math.max(0, i)); } return; }
   for (let i = 0; i < n; i++) if (hit['' + (i + 1)]) return K.take(i);
+  if (c.skip && hit['0']) return K.skip();
   if (hit.left) c.sel = (c.sel + n + (c.sel < 0 ? 0 : -1)) % n; if (hit.right) c.sel = (c.sel + 1) % n; if ((hit.act || hit.ok) && c.sel >= 0) K.take(c.sel);
 }
 function choiceScreen() {
@@ -279,6 +282,8 @@ function choiceScreen() {
     if (m.ui && Math.abs(m.x - x) < 156 && Math.abs(m.y - 390) < 196 && c.t > .3) { m.ui = m.hit = false; c.click = i; }
   });
   if (c.click >= 0) K.take(c.click);
+  if (c.skip && c.t > .3 && K.btn('skip', c.skip, 640, 650, 260, 56, { icon: 'back', a: .015 })) K.skip();
+  if (c.skip && !K.touch) K.cap('0', 790, 650, 19);
 }
 
 // ---------- harder levels and medals ----------
@@ -377,10 +382,10 @@ K.ui = () => ({
   state: K.state, score: Math.floor(K.score), best, unit: G ? G.unit || '' : '', hard: K.hard, open: G ? open() : 0, touch: K.touch, stick: !!(G && G.stick), act: G && G.touchAct || '',
   game: G && { id: G.id, name: G.name, tag: G.tag || '', how: G.how, hot: G.hot, font: K.font }, bestMedal: G ? medal(best) : 0,
   over: over && { win: !!over.win, title: over.title || (over.win ? 'you did it' : 'dead'), line: over.line || '', tip: over.tip || '', best: !!over.best, medal: over.medal, next: over.next || 0, got: over.got || null, opened: over.opened || '' },
-  choice: choice && { head: choice.head, cards: choice.left.map(k => ({ n: choice.list[k].n, d: choice.list[k].d, s: choice.list[k].s || '', have: K.up[k] || 0 })) }, opt
+  choice: choice && { head: choice.head, skip: choice.skip, cards: choice.left.map(k => ({ n: choice.list[k].n, d: choice.list[k].d, s: choice.list[k].s || '', have: K.up[k] || 0 })) }, opt
 });
 K.cmd = (c, a, b) => {
-  if (c === 'begin') begin(); else if (c === 'resume') K.state = 'play'; else if (c === 'pause' && K.state === 'play') K.state = 'pause'; else if (c === 'take') { if (choice) choice.t = 1; K.take(a); }
+  if (c === 'begin') begin(); else if (c === 'resume') K.state = 'play'; else if (c === 'pause' && K.state === 'play') K.state = 'pause'; else if (c === 'take') { if (choice) choice.t = 1; K.take(a); } else if (c === 'skip') { if (choice) choice.t = 1; K.skip(); }
   else if (c === 'hard') setHard(a); else if (c === 'opt') { opt[a] = b; store.set('opt', opt); if (music) music.volume = opt.music * .6; }
 };
 if (TEST || HOST) {   // stepped by hand from a test, a recorder or Godot
