@@ -29,10 +29,10 @@ Open `arcade/index.html` in a browser to play. There is nothing to install. `ind
 | **Pocket Money** | Joycoin. Flick coins and knock the other side's off the desk. |
 | **Bad Day** | Cards of Loop. A card fight where the cards are your day. |
 | **Snap** | Cards of Loop. Call snap when two cards go together. |
-| **Rem Psycho** | Hop on pictures, step on three to make a dream, and do not get hit. Rebuilt from the original art. |
+| **Bad Dream** | Rem Psycho. Hop on pictures, step on three to make a dream, and do not get hit. |
 | **Late Again** | Cards of Loop. Get dressed, eat and drink before the clock runs out. Numbers warn you about monsters. |
 
-Soul Prison and Joycoin are there in their original form too. Click their posters.
+Soul Prison, Joycoin and Rem Psycho are there in their original form too. Click their posters.
 
 Machines under a dust sheet cost tickets, and playing earns tickets. Phones get a stick and buttons.
 

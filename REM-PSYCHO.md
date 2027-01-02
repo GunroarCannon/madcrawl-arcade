@@ -1,18 +1,31 @@
 # Rem Psycho: bringing the real game to the arcade
 
-**State, 2 January 2027.** Nothing here is built yet. The source is now in the private repo `GunroarCannon/rem-psycho`, on `main`. The session needs access to that repo.
+**State, 2 January 2027.** The real game is built as `arcade/games/remog.js`. The Rem Psycho poster opens it. The guessed game in `arcade/games/rem.js` is still there as its own machine, now called Bad Dream.
 
-`arcade/games/rem.js` was made before the source turned up, by guessing from two itch GIFs. It has the right look and the wrong rules. Players step on pictures to collect three, and its boss names, numbers and upgrades are invented.
+## What was done
 
-## Proposed job
+1. `arcade/games/remog.js` plays level 1, REM Sleep, as the Individual, with the rules below. `&boss=mecha` (or `yolo`, `moonman`, `fishsticks`) starts at that fight, for trying one.
+2. In `arcade/list.js` the poster is `p:['og_rem.webp','Rem Psycho, the original',350,-2,'remog']`, so a click opens it.
+3. The drawings are packed from `dreamer/assets` by `tools/pack-rem.py` into `arcade/img/rog_*.webp`. No music or sound files are copied. The game uses the arcade's own sounds and plays no music.
+4. The kit's pick-one-of-three screen can now be turned down, because the original lets you refuse a level up. `K.offer(head, then, skip)` shows the button, the 0 key skips, `K.ui().choice.skip` has the label and `K.cmd('skip')` presses it. A game can give `botPick(left, list)` to choose for the demo player.
 
-The user has not ruled on this layout. It follows how Joycoin and Soul Prison are done.
+### Where it differs from the original, and why
 
-1. Write `arcade/games/remog.js`, the original rules on the arcade kit. `joyog.js` is the pattern to copy.
-2. In `arcade/list.js`, the Rem Psycho wall's poster is `p:['og_rem.webp','Rem Psycho, the original',350,-2]`. Add `'remog'` as the fifth item so the poster opens it.
-3. The guessed game could stay as a separate machine called Bad Dream, the name its file header already uses.
-4. Pack the original art from `dreamer/assets`, and add Rem Psycho to the drawings gallery.
-5. Check it in motion next to `tools/rem-original.jpg`. Its rows are Sir. Hooker, YOLO, the Moonman, the fish and 5kb/s. Those are frames from the real game.
+- Hypnos divides both speeds for 5 seconds, then multiplies them back. The original wrote the old speeds back, which could cancel other speed changes for good or leave speed below zero.
+- A row starts reloading the moment you use a card. The original waited .3 s, so a second card from the same row could slip out in that gap.
+- A beaten boss sinks for 6 seconds, not 11.
+- Photo Day takes a photo of each boss once and then leaves your deck, as in the original, but there is no photo album here.
+- The Hooker's own cannon flies along the row his face is on.
+
+### Demo player
+
+`node tools/playtest.js remog --runs 16 --skill 1` counts wins. On 2 January 2027, 16 runs each: skill 1 won 14, skill .75 won 9, skill .5 won 3, skill 0 won none. A win takes about two minutes.
+
+### Not done
+
+- Levels 2 and 3, and the other characters.
+- Rem Psycho in the drawings gallery.
+- The Godot app's pick-one-of-three scene does not show the new skip button yet. This repo has no Godot project to change.
 
 ## The real rules
 
@@ -51,7 +64,7 @@ The tutorial and the tips after losing are in `data.lua`. Use those words as the
 
 ## Not checked
 
-- The game was only filmed with a bot that heals itself. Nobody has judged the difficulty or the sound.
+- Nobody has judged the difficulty by hand yet, only with the demo player.
 - The first level's bosses were filmed. Levels 2 and 3 and the other characters were not.
 - Who made the songs in `assets/music` is not recorded, apart from two with Fato Shadow in the file name. Check before putting any in this public repo.
 

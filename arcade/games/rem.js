@@ -1,4 +1,4 @@
-// Rem Psycho: Bad Dream. Your dream is a grid of pillows and something enormous is leaning over it.
+// Bad Dream, a new game from Rem Psycho's drawings. The real rules are in remog.js. Your dream is a grid of pillows and something enormous is leaning over it.
 // Step off the red. Step on pictures. Three pictures make a dream, and the dream hits back.
 (() => {
 const { W, H, g, R, RI, pick, spr, txt } = K;
@@ -74,7 +74,7 @@ function boss(t) {
 }
 function eye(x, y, h, big) { spr('rem_eye', x, y, h, { sy: Math.sin(K.t * .7) > .985 ? .15 : 1, tint: B && B.hit > .1 ? '#fff' : null }); if (!big) return; const a = Math.atan2(cy(P.y) - y, cx(P.x) - x); for (let i = 3; i > 0; i--) K.circ(x + Math.cos(a) * 52 - 10, y + Math.sin(a) * 34, 16 * i, { c: ['#fff', '#ff6ad5', '#7fe0ff'][i - 1], fill: i === 1 ? '#000' : undefined, w: 5, seed: i }); }
 K.game({
-  id: 'rem', tag: 'You are asleep. It is not.', name: 'Rem Psycho', font: 'Chunky', hot: '#c98bff', music: 'm_rem', up: UP,
+  id: 'rem', tag: 'You are asleep. It is not.', name: 'Bad Dream', font: 'Chunky', hot: '#c98bff', music: 'm_rem', up: UP,
   sprites: ['little_kid', 'rem_finger', 'rem_eye', 'rem_moon', 'rem_lord', 'rem_mug', 'rem_cloud', 'rem_cover', ...Object.keys(IC).map(k => 'rem_i_' + k), 'rem_i_ant', 'j_heart'],
   how: [['arrows', 'hop. Or click the tile next to you'], ['red tiles', 'are about to get hit'], ['pictures', 'step on three to make a dream'], ['the same', 'three times is worth six'], ['half way', 'the dream turns inside out']],
   start() { P = { x: 2, y: 2, vx: cx(2), vy: cy(2), hp: 5, max: 5, pil: 0, cd: 0, inv: 0, hop: 0, cast: 0, top: 0, fx: false }; stage = 0; tiles = []; reds = []; bugs = []; bombs = []; row = []; queue = []; hands = []; K.fly = []; last = null; near = 0; slowT = 0; dreamN = 0; graze = 0; inv = 0; invT = 9; shakeG = 0; phase = 'play'; pt = 0; bt = 0; clouds = [...Array(7)].map((_, i) => ({ x: R(0, W), y: R(60, 680), h: R(60, 170), v: R(8, 26), fx: R() < .5 })); newBoss(); for (let i = 0; i < 4; i++) drop();
